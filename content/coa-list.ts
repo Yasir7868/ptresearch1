@@ -60,7 +60,7 @@ export const coaList: CoaListEntry[] = [
     productId: 635,
     purityUrl: "/coas/PTR-7132129-Hexarelin-Purity.pdf",
     endotoxinUrl: "/coas/PTR-8934777-AOD-9604-Endotoxin.pdf",
-    image: "https://ptresearch.shop/wp-content/uploads/2026/04/AOD-9604.png",
+    image: "https://desired-mediumaquamarine-ostrich-84.hostingersite.com/wp-content/uploads/2026/04/AOD-9604.png",
   },
   { name: "Melanotan II", productId: 629 },
   { name: "DSIP", productId: 647 },
