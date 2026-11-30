@@ -1,6 +1,6 @@
 /**
  * lib/woo/store-api.ts — SERVER-ONLY fetch helpers for the WooCommerce
- * Store API (public, read-only): https://ptresearch.shop/wp-json/wc/store/v1
+ * Store API (public, read-only): <WP_ORIGIN>/wp-json/wc/store/v1
  *
  * These run in Server Components / route handlers only. They must never be
  * imported into a client component (they carry no secrets, but the caching
@@ -20,7 +20,7 @@
 import type { StoreApiProduct } from "./types";
 
 /** Base origin of the live store. Override with WP_ORIGIN. */
-const WP_ORIGIN = (process.env.WP_ORIGIN || "https://ptresearch.shop").replace(
+const WP_ORIGIN = (process.env.WP_ORIGIN || "https://desired-mediumaquamarine-ostrich-84.hostingersite.com").replace(
   /\/+$/,
   ""
 );

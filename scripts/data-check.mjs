@@ -22,7 +22,7 @@ import {
   mappedProductSlugs,
 } from "../content/taxonomy.ts";
 
-const WP_ORIGIN = (process.env.WP_ORIGIN || "https://ptresearch.shop").replace(/\/+$/, "");
+const WP_ORIGIN = (process.env.WP_ORIGIN || "https://desired-mediumaquamarine-ostrich-84.hostingersite.com").replace(/\/+$/, "");
 const BASE = `${WP_ORIGIN}/wp-json/wc/store/v1`;
 
 /** Trade names that must NEVER appear anywhere (GLP coding rule). */

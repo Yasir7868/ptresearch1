@@ -26,6 +26,12 @@ function sharedWorkspaceRoot(): string | undefined {
 
 const turbopackRoot = sharedWorkspaceRoot();
 
+/** Host of the WordPress/WooCommerce install. Same default as lib/woo/store-api.ts. */
+const wpHostname = new URL(
+  process.env.WP_ORIGIN ||
+    "https://desired-mediumaquamarine-ostrich-84.hostingersite.com"
+).hostname;
+
 const nextConfig: NextConfig = {
   ...(turbopackRoot ? { turbopack: { root: turbopackRoot } } : {}),
   // The catalog is prerendered from the live WooCommerce Store API on shared
@@ -37,11 +43,14 @@ const nextConfig: NextConfig = {
     // Product/category imagery is served from the live WooCommerce store.
     // Next 16: `images.domains` is deprecated — remotePatterns only.
     remotePatterns: [
+      // The WordPress install the catalog is read from (WP_ORIGIN). Since
+      // 2026-12-01 it is no longer on ptresearch.shop, which serves this app.
       {
         protocol: "https",
-        hostname: "ptresearch.shop",
-        pathname: "/wp-content/**",
+        hostname: wpHostname,
+        pathname: "/**",
       },
+      // Image URLs typed into content files before the move still point here.
       {
         protocol: "https",
         hostname: "ptresearch.shop",

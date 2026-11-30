@@ -9,7 +9,7 @@ guide in `node_modules/next/dist/docs/` before writing any code. Highlights:
   `eslint.config.mjs`).
 - Turbopack is the default bundler.
 - `images.domains` is dead; `remotePatterns` configured in `next.config.ts`
-  for `https://ptresearch.shop/**`.
+  for the WordPress host (`WP_ORIGIN`) and `https://ptresearch.shop/**`.
 - Parallel routes require explicit `default.js`.
 
 ## Repo rules

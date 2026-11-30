@@ -35,7 +35,7 @@ function env(name: string): string | null {
 
 /** The WordPress origin, without a trailing slash. */
 export function wpOrigin(): string {
-  return (env("WP_ORIGIN") ?? "https://ptresearch.shop").replace(/\/+$/, "");
+  return (env("WP_ORIGIN") ?? "https://desired-mediumaquamarine-ostrich-84.hostingersite.com").replace(/\/+$/, "");
 }
 
 export interface WooCredentials {
