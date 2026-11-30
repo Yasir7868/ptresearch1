@@ -34,6 +34,7 @@ import { sideCartCopy } from "@/content/site-copy";
 import { formatMinor } from "@/components/checkout/money";
 import { TotalsLedger } from "@/components/checkout/TotalsLedger";
 import { LineMeta } from "@/components/checkout/LineMeta";
+import { GiftLines } from "@/components/cart/GiftLines";
 import { FreeShippingProgress } from "@/components/checkout/FreeShippingProgress";
 import { VerifiedMark } from "@/components/plate/VerifiedMark";
 import { hasVerifiedCoa } from "@/components/checkout/coa-lookup";
@@ -188,6 +189,9 @@ export function CartDrawer({
               {items.map((item) => (
                 <LineItem key={item.key} item={item} />
               ))}
+              <li className="py-4">
+                <GiftLines />
+              </li>
             </ul>
 
             {/* Totals — shared ledger rows (adapter-canonical) */}

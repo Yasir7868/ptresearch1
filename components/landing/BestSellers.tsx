@@ -27,6 +27,7 @@ import { redesignHome } from "@/content/site-copy";
 import { useCart } from "@/lib/cart";
 import { track } from "@/lib/analytics";
 import { formatMinor, priceLine } from "@/lib/format";
+import { formatPurity } from "@/components/catalog/format";
 import { cn } from "@/lib/utils";
 import { Arrow, CONTAINER, Kicker, SERIF } from "./parts";
 
@@ -92,6 +93,7 @@ function BestSellerCard({
     ? sizeRange((product.variations ?? []).map((v) => v.size).filter(Boolean))
     : product.size;
   const { price, regular, percentOff } = priceLine(product);
+  const purity = product.coaUrl ? formatPurity(product.purity) : null;
   const badge =
     copy.badges[product.slug] ??
     (percentOff !== null && percentOff >= SAVE_BADGE_MIN_PERCENT
@@ -158,8 +160,18 @@ function BestSellerCard({
 
       <div className="flex flex-1 flex-col gap-2.5 p-3 sm:p-4">
         <div>
-          {size ? (
-            <p className="mb-1 text-[12px] font-semibold text-steel">{size}</p>
+          {/* Measured purity sits beside the size only where a certificate
+              backs it (same earned rule as the COA chip). */}
+          {size || purity ? (
+            <p className="mb-1 flex flex-wrap gap-x-1.5 text-[12px] font-semibold text-steel">
+              {size ? <span>{size}</span> : null}
+              {size && purity ? <span aria-hidden="true">·</span> : null}
+              {purity ? (
+                <span className="font-bold text-navy tabular-nums">
+                  {redesignHome.cardPurity(purity)}
+                </span>
+              ) : null}
+            </p>
           ) : null}
           <h3 className="text-[15px] leading-[1.25] sm:text-[17px] font-extrabold text-pretty text-navy-ink">
             <Link
@@ -283,7 +295,9 @@ export function BestSellers({ products }: { products: Product[] }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2"
+        // Sits above the savings bar, which takes the bottom edge as soon as
+        // an item is in the cart.
+        className="pointer-events-none fixed bottom-24 left-1/2 z-50 -translate-x-1/2"
       >
         {toast ? (
           <p className="rounded-[12px] bg-navy-ink px-[18px] py-3 text-[14px] font-bold whitespace-nowrap text-white shadow-[0_12px_32px_rgba(0,0,0,.25)]">

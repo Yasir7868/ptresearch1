@@ -7,7 +7,7 @@
  * (add-to-cart + toast) and HomeFaq (accordion).
  *
  * Section order (the design): hero → trust strip → marquee → best sellers
- * → COA / testing (#coa) → bulk (#bulk) → why us → FAQ (#faq) → closing CTA
+ * → COA / testing (#coa) → certificate rail → bulk (#bulk) → why us → FAQ (#faq) → closing CTA
  * band. Bulk sits after the certificate proof and before the supplier pitch:
  * volume pricing only lands once purity is established.
  *
@@ -27,10 +27,12 @@ import { brandConfig } from "@/content/brand-config";
 import { organizationJsonLd } from "@/lib/jsonld";
 import { cn } from "@/lib/utils";
 import { Hero } from "@/components/landing/Hero";
+import { HeroSale, heroSaleGifts } from "@/components/landing/HeroSale";
 import { TrustStrip } from "@/components/landing/TrustStrip";
 import { Marquee } from "@/components/landing/Marquee";
 import { BestSellers } from "@/components/landing/BestSellers";
 import { CoaSection } from "@/components/landing/CoaSection";
+import { CertificateRail } from "@/components/landing/CertificateRail";
 import { BulkOrder } from "@/components/landing/BulkOrder";
 import { WhyUs } from "@/components/landing/WhyUs";
 import { HomeFaq } from "@/components/landing/HomeFaq";
@@ -87,6 +89,7 @@ function pickFeatured(catalog: Product[]): Product[] {
 
 export default async function Home() {
   const catalog = await getCatalog();
+  const saleGifts = heroSaleGifts(catalog);
 
   return (
     <main
@@ -102,11 +105,18 @@ export default async function Home() {
         }}
       />
 
-      <Hero />
+      {/* The sale hero leads while heroPromo is on and there is a gift to
+          show; otherwise the standing film hero. */}
+      {saleGifts.length > 0 ? (
+        <HeroSale gifts={saleGifts} />
+      ) : (
+        <Hero products={catalog} />
+      )}
       <TrustStrip />
       <Marquee />
       <BestSellers products={pickFeatured(catalog)} />
       <CoaSection products={catalog} />
+      <CertificateRail products={catalog} />
       <BulkOrder />
       <WhyUs />
       <HomeFaq />

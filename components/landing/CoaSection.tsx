@@ -4,8 +4,8 @@
  * lookup (GET → /coa?q=…, which the COA library filters by name or batch
  * number) beside the vials photograph with a verified-batch card.
  *
- * The batch card is REAL data: one product's published certificate from
- * content/coa-map.json (batch label + measured purity). The design's sample
+ * The batch card is REAL data: one product's published certificate, read
+ * through ./certificates (batch label + measured purity). The design's sample
  * lot number and figure are not used. No certificate → no card.
  * Server component (next/form is its own client leaf).
  */
@@ -13,48 +13,16 @@
 import Form from "next/form";
 import Image from "next/image";
 import type { Product } from "@/lib/woo/types";
-import coaMapRaw from "@/content/coa-map.json";
 import { redesignHome } from "@/content/site-copy";
-import { formatPurity } from "@/components/catalog/format";
+import { certificateFor } from "./certificates";
 import { Arrow, CONTAINER, Kicker, SERIF } from "./parts";
 import { cn } from "@/lib/utils";
 
 const copy = redesignHome.coa;
 
-interface CoaRecord {
-  label?: string;
-  purity?: string;
-  productId?: number;
-}
-
-interface Batch {
-  name: string;
-  lot: string;
-  purity: string;
-}
-
-/** The certificate coa-map.json holds for this product, if any. */
-function batchFor(product: Product): Batch | null {
-  for (const [key, value] of Object.entries(
-    coaMapRaw as Record<string, unknown>
-  )) {
-    if (key.startsWith("_")) continue;
-    const record = value as CoaRecord;
-    if (record.productId !== product.productId && key !== product.slug) continue;
-    const purity = formatPurity(record.purity);
-    if (!record.label || !purity) return null;
-    return {
-      name: [product.displayName, product.size].filter(Boolean).join(" "),
-      lot: record.label,
-      purity,
-    };
-  }
-  return null;
-}
-
 export function CoaSection({ products }: { products: Product[] }) {
   const featured = products.find((p) => p.slug === copy.featuredSlug);
-  const batch = featured ? batchFor(featured) : null;
+  const batch = featured ? certificateFor(featured) : null;
 
   return (
     <section id="coa" className="scroll-mt-[57px] md:scroll-mt-[69px] border-y border-rule bg-white">

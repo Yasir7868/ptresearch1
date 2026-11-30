@@ -18,6 +18,7 @@ import { VerifiedMark } from "@/components/plate/VerifiedMark";
 import { formatMinor } from "@/components/checkout/money";
 import { TotalsLedger } from "@/components/checkout/TotalsLedger";
 import { LineMeta } from "@/components/checkout/LineMeta";
+import { GiftLines } from "@/components/cart/GiftLines";
 import { hasVerifiedCoa } from "@/components/checkout/coa-lookup";
 
 export function OrderSummary() {
@@ -66,6 +67,8 @@ export function OrderSummary() {
             </li>
           ))}
         </ul>
+
+        <GiftLines className="mx-5 mb-4" />
 
         <div className="hairline-t px-5 py-4">
           <TotalsLedger totals={totals} />

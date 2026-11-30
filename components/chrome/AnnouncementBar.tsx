@@ -26,16 +26,26 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { brandConfig } from "@/content/brand-config";
 import { compliance } from "@/content/compliance";
+import { redesignHome } from "@/content/site-copy";
 import { D1_EASE } from "@/components/motion/FadeIn";
 
 const { coupon, shippingSpeed, freeShipping } = brandConfig.promos;
 
 /** The homepage line: the pinned RUO strip, then the offers that alternate. */
 const HOME_PINNED = compliance.ruoStrip.toUpperCase();
-const HOME_OFFERS = [shippingSpeed.label, freeShipping.label].map((part) =>
-  part.toUpperCase()
-);
-const HOME_PARTS = [HOME_PINNED, ...HOME_OFFERS];
+const SHIPPING_OFFERS = [shippingSpeed.label, freeShipping.label];
+// While the sale runs (heroPromo.enabled) it leads the offers. The phone row
+// has room for the short form only; the hero under it carries the detail.
+const { heroPromo } = redesignHome;
+const HOME_OFFERS = [
+  ...(heroPromo.enabled ? [heroPromo.barShort] : []),
+  ...SHIPPING_OFFERS,
+].map((part) => part.toUpperCase());
+const HOME_PARTS = [
+  HOME_PINNED,
+  ...(heroPromo.enabled ? [heroPromo.bar] : []),
+  ...SHIPPING_OFFERS,
+].map((part) => part.toUpperCase());
 
 const PROMO_PARTS = [
   `${coupon.badge} · ${coupon.codeLabel} ${coupon.code}`,
@@ -55,8 +65,8 @@ export function AnnouncementBar() {
   const reduced = useReducedMotion();
 
   useEffect(() => {
-    // No reset on route change: both lists hold two parts and the render
-    // takes the index modulo, so a carried-over index is always in range.
+    // No reset on route change: the render takes the index modulo the list
+    // length, so a carried-over index is always in range.
     const id = setInterval(
       () => setIndex((i) => (i + 1) % parts.length),
       CYCLE_MS
@@ -71,7 +81,14 @@ export function AnnouncementBar() {
         className={`${LINE} mx-auto hidden max-w-[1240px] items-center justify-center gap-3 px-6 py-2 md:flex`}
       >
         {isHome ? (
-          <span>{HOME_PARTS.join(" · ")}</span>
+          <>
+            {/* The full sale line needs ~1100px; below xl the short form
+                keeps the bar to one row. */}
+            <span className="hidden xl:inline">{HOME_PARTS.join(" · ")}</span>
+            <span className="xl:hidden">
+              {[HOME_PINNED, ...HOME_OFFERS].join(" · ")}
+            </span>
+          </>
         ) : (
           <>
             <span className="whitespace-nowrap">{PROMO_PARTS[0]}</span>

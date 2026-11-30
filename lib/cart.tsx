@@ -45,6 +45,12 @@ import { brandConfig } from "@/content/brand-config";
 import { cartPage } from "@/content/site-copy";
 import { bulkCopy } from "@/content/bulk";
 import { computeTotals, EMPTY_TOTALS as SHARED_EMPTY_TOTALS } from "@/lib/totals";
+import {
+  earnedGifts,
+  giftLineKey,
+  nextGift,
+  type ResolvedGift,
+} from "@/lib/gifts";
 
 // ---------------------------------------------------------------------------
 // Data types
@@ -420,6 +426,20 @@ export interface CartContextValue {
   subtotal: number;
   /** Adapter-canonical totals (see CartTotals). */
   totals: CartTotals;
+  /**
+   * Free gifts this cart has earned (lib/gifts.ts), as zero-priced lines for
+   * display. They are DERIVED from `items`, never stored and never in `items`
+   * — so counts, totals, the checkout payload and the cart fingerprint are
+   * all unaffected. The server adds the same gifts to the order it stores.
+   */
+  gifts: CartItem[];
+  /**
+   * What the earned gifts would cost at list price, in minor units — the
+   * "in savings" figure of the savings bar. Catalog prices, not typed ones.
+   */
+  giftValueMinor: number;
+  /** The nearest gift not yet earned, for the "add $X more" line. */
+  nextGift: { name: string; remainingMinor: number } | null;
   addItem(input: AddItemInput): Promise<void>;
   removeItem(key: string): Promise<void>;
   updateQty(key: string, qty: number): Promise<void>;
@@ -430,6 +450,9 @@ export interface CartContextValue {
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
+
+/** Stable empty default, so an omitted prop does not re-run the gift memo. */
+const NO_GIFTS: ResolvedGift[] = [];
 
 /** Module-level singleton — avoids re-instantiating on every render. */
 const defaultAdapter = new LocalStorageCartAdapter();
@@ -442,9 +465,16 @@ const defaultAdapter = new LocalStorageCartAdapter();
  */
 export function CartProvider({
   adapter,
+  giftCatalog = NO_GIFTS,
   children,
 }: {
   adapter?: CartAdapter;
+  /**
+   * The gift rules joined to the catalog (resolveGifts), passed down from the
+   * server shell — the cart has no catalog of its own to name or picture a
+   * gift from. Omitted = no gifts shown.
+   */
+  giftCatalog?: ResolvedGift[];
   children: ReactNode;
 }) {
   const [snap, setSnap] = useState<CartSnapshot>({
@@ -502,12 +532,50 @@ export function CartProvider({
     [snap.items]
   );
 
+  const earned = useMemo(
+    () => earnedGifts(giftCatalog, snap.items),
+    [giftCatalog, snap.items]
+  );
+
+  const giftValueMinor = useMemo(
+    () => earned.reduce((sum, gift) => sum + gift.listPriceMinor, 0),
+    [earned]
+  );
+
+  const gifts = useMemo<CartItem[]>(
+    () =>
+      earned.map((gift) => ({
+        key: giftLineKey(gift),
+        sku: gift.sku,
+        dose: gift.dose,
+        name: gift.name,
+        price: 0,
+        qty: 1,
+        image: gift.image,
+        productId: gift.productId,
+        variationId: gift.variationId,
+        soldIndividually: true,
+        excludedFromCoupons: true,
+      })),
+    [earned]
+  );
+
+  const upcomingGift = useMemo(() => {
+    const next = nextGift(giftCatalog, snap.items);
+    return next
+      ? { name: next.gift.name, remainingMinor: next.remainingMinor }
+      : null;
+  }, [giftCatalog, snap.items]);
+
   const value = useMemo<CartContextValue>(
     () => ({
       items: snap.items,
       count,
       subtotal: snap.totals.itemsSubtotal,
       totals: snap.totals,
+      gifts,
+      giftValueMinor,
+      nextGift: upcomingGift,
       addItem,
       removeItem,
       updateQty,
@@ -518,6 +586,9 @@ export function CartProvider({
     [
       snap,
       count,
+      gifts,
+      giftValueMinor,
+      upcomingGift,
       addItem,
       removeItem,
       updateQty,

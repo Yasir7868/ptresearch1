@@ -21,14 +21,23 @@
  */
 
 import Link from "next/link";
+import type { Product } from "@/lib/woo/types";
 import { heroCopy, redesignHome } from "@/content/site-copy";
+import { certificateFor } from "./certificates";
 import { HeroVideo } from "./HeroVideo";
 import { Arrow, CONTAINER, PRIMARY_CTA, SERIF } from "./parts";
 import { cn } from "@/lib/utils";
 
-const { hero } = redesignHome;
+const { hero, heroProof } = redesignHome;
 
-export function Hero() {
+export function Hero({ products }: { products: Product[] }) {
+  // The same published record the COA section's batch card shows. No
+  // certificate → no card; the figure is never typed in.
+  const featured = products.find(
+    (p) => p.slug === redesignHome.coa.featuredSlug
+  );
+  const proof = featured ? certificateFor(featured) : null;
+
   return (
     <section className="relative isolate flex min-h-[75svh] items-center overflow-hidden bg-midnight text-white lg:min-h-[660px]">
       <HeroVideo className="absolute inset-0 -z-10 size-full object-cover" />
@@ -97,6 +106,40 @@ export function Hero() {
             ))}
           </dl>
         </div>
+
+        {/* Proof card: one real published result, sitting in the film's open
+            lower-right corner. lg+ only — phones keep the height-capped hero
+            (owner request 2026-09-27) and meet the same record in the COA
+            section and the certificate rail. */}
+        {proof ? (
+          <a
+            href={proof.coaUrl}
+            target="_blank"
+            rel="noopener"
+            className="absolute right-6 bottom-12 hidden w-[292px] rounded-[14px] border border-white/16 bg-[rgba(6,20,40,.82)] p-5 text-white backdrop-blur-[6px] transition-colors hover:border-azure hover:text-white lg:block"
+          >
+            <p className="flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] text-haze uppercase">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-azure"
+              />
+              {heroProof.label}
+            </p>
+            <p className="mt-2 text-[44px] leading-none font-extrabold text-azure tabular-nums">
+              {proof.purity}
+            </p>
+            <p className="mt-1 text-[12px] text-haze">{heroProof.purityLabel}</p>
+            <p className="mt-3 border-t border-white/14 pt-3 text-[14px] font-extrabold">
+              {proof.name}
+            </p>
+            <p className="text-[13px] text-haze tabular-nums">
+              {heroProof.lotPrefix} {proof.lot}
+            </p>
+            <p className="mt-3 text-[13px] font-bold text-white">
+              {heroProof.open} <Arrow />
+            </p>
+          </a>
+        ) : null}
       </div>
     </section>
   );

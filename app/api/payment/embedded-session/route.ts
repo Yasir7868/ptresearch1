@@ -125,7 +125,9 @@ export async function POST(request: Request) {
     const gatewayOrder = buildGatewayOrder({
       checkoutId: order.orderKey,
       orderNumber: order.orderNumber,
-      items: lines.map((l) => ({
+      // Free gifts are on the stored order but not on the charge: the
+      // processor is sent only what the customer is paying for.
+      items: lines.filter((l) => !l.gift).map((l) => ({
         key: l.lineKey,
         sku: l.sku,
         dose: l.dose,

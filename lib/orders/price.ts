@@ -26,6 +26,8 @@ import {
   type GiftCardTier,
 } from "@/content/gift-card";
 import { computeTotals, isKnownCoupon, type Totals } from "@/lib/totals";
+import { earnedGifts, giftLineKey, resolveGifts } from "@/lib/gifts";
+import { giftCopy } from "@/content/site-copy";
 
 /** One line as the browser submits it — references and quantity only. */
 export interface SubmittedLine {
@@ -51,6 +53,8 @@ export interface PricedOrderLine {
   lineTotalMinor: number;
   meta?: { label: string; value: string }[] | undefined;
   excludedFromCoupons: boolean;
+  /** A free gift the order earned (lib/gifts.ts): zero-priced, not charged. */
+  gift?: true | undefined;
 }
 
 export interface PricedCart {
@@ -196,5 +200,32 @@ export async function priceSubmittedCart(
     coupons
   );
 
-  return { lines: priced, totals };
+  // Free gifts (lib/gifts.ts) are added HERE, after pricing: the server
+  // decides what the order earned from the lines it just priced, so a gift
+  // can be neither forged nor withheld from the browser. They join the
+  // stored order (the packer reads it) at zero and were never part of the
+  // totals above.
+  const gifts: PricedOrderLine[] = earnedGifts(
+    resolveGifts(catalog),
+    priced.map((l) => ({
+      price: l.unitPriceMinor,
+      qty: l.qty,
+      excludedFromCoupons: l.excludedFromCoupons,
+    }))
+  ).map((gift) => ({
+    lineKey: giftLineKey(gift),
+    sku: gift.sku,
+    name: gift.name,
+    dose: gift.dose,
+    productId: gift.productId,
+    ...(gift.variationId !== undefined ? { variationId: gift.variationId } : {}),
+    unitPriceMinor: 0,
+    qty: 1,
+    lineTotalMinor: 0,
+    meta: [{ label: giftCopy.metaLabel, value: giftCopy.metaValue }],
+    excludedFromCoupons: true,
+    gift: true,
+  }));
+
+  return { lines: [...priced, ...gifts], totals };
 }

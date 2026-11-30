@@ -309,6 +309,79 @@ export const redesignHome = {
     lotPrefix: 'Lot',
     imageAlt: 'Three Primetime Research peptide vials on ice.',
   },
+  // 2026-11 additions (DESIGN.md §0, "Proof pass"). Labels for data the site
+  // already publishes — every figure beside them is read from
+  // content/coa-map.json at render time, none is typed here.
+  heroProof: {
+    label: 'Published result',
+    purityLabel: 'measured purity · HPLC',
+    lotPrefix: 'Lot',
+    open: 'Open certificate',
+  },
+  /**
+   * Black Friday sale hero (owner request 2026-11-30): a free Klow Blend and
+   * a free Bacteriostatic Water. While `enabled`, the homepage opens on
+   * components/landing/HeroSale.tsx and the research bar names the sale; set
+   * it to false and both return to the standing film hero and bar, untouched.
+   *
+   * WHAT EACH GIFT TAKES IS NOT TYPED HERE. The bottles read their condition
+   * ("With every order" / "On orders $250+"), size, photo and list price from
+   * the gift rule (brandConfig.promos.freeGifts) and the catalog, so the hero
+   * can never promise something the cart does not do. `emphasisAll` is used
+   * only when every gift has no threshold.
+   */
+  heroPromo: {
+    enabled: true,
+    // Keyed by WooCommerce product id, not slug: the store renamed the Klow
+    // listing to "KPV / BPC-157 / TB-500 / GHK-Cu Blend" and its slug moved
+    // with it. `name` is the offer's wording; `note` sits under it.
+    gifts: [
+      { productId: 658, name: 'Klow Blend', note: 'KPV · BPC-157 · TB-500 · GHK-Cu' },
+      { productId: 662, name: 'Bacteriostatic Water', note: 'USP Grade' },
+    ] as { productId: number; name: string; note?: string }[],
+    chips: ['Black Friday Sale', 'Free gifts', 'No code needed'],
+    // The headline, in the three voices the neon type sets it in: the two
+    // products (gradient, then white), the big gold word, the closing line.
+    // Read together: "Klow Blend + BAC Water — FREE — with your order."
+    headingLead: 'Klow Blend',
+    headingJoin: '+ BAC Water',
+    headingFree: 'Free',
+    emphasis: 'with your order',
+    emphasisAll: 'with every order',
+    /** One sentence per gift, then the tail. */
+    /** Used instead when every gift is unconditional: "A and B ship free…". */
+    bodyAll: (names: string) => `${names} ship free with every order.`,
+    bodyEvery: (name: string) => `${name} ships free with every order.`,
+    bodyOver: (name: string, amount: string) =>
+      `Add a free ${name} when your order reaches ${amount}.`,
+    bodyTail: 'Added to your cart automatically. For research use only.',
+    conditionEvery: 'With every order',
+    conditionOver: (amount: string) => `On orders ${amount}+`,
+    cta: 'Shop the sale',
+    perks: ['Added to your cart automatically', 'No code needed'],
+    freeTag: 'FREE',
+    free: 'Free',
+    /** Homepage research bar: the full line (xl+) and the short one. */
+    bar: 'Black Friday Sale: Free Klow Blend + BAC Water on every order',
+    barShort: 'Black Friday Sale',
+  },
+  /** Best-seller size line: "70mg · 99.27% purity". */
+  cardPurity: (purity: string) => `${purity} purity`,
+  certificates: {
+    eyebrow: 'The paperwork',
+    heading: 'Read the certificate before you order.',
+    body: 'Each card opens the purity certificate published for that product, as a PDF. The batch label on the certificate is the one to match against your vial.',
+    figures: {
+      count: 'Certificates published',
+      lowest: 'Lowest measured purity',
+      highest: 'Highest measured purity',
+    },
+    railLabel: 'Published purity certificates',
+    purityLabel: 'Measured purity',
+    lotPrefix: 'Lot',
+    open: 'Open certificate (PDF)',
+    viewAll: (count: number) => `Open all ${count} certificates`,
+  },
 };
 
 // ── FAQ page (/faq/) ────────────────────────────────────────────────────────
@@ -468,6 +541,34 @@ export const sideCartCopy = {
   note: 'Shipping, taxes, and discounts calculated at checkout.',
   viewCart: 'View Cart',
   checkout: 'Checkout',
+};
+
+// ── Free gifts (cart drawer, /cart, /checkout, stored order) ────────────────
+// No live counterpart to harvest: the live store's gift plugin prints its own
+// labels. The rules are brandConfig.promos.freeGifts; the arithmetic lib/gifts.ts.
+export const giftCopy = {
+  heading: 'Free with this order',
+  tag: 'FREE',
+  free: 'Free',
+  /** "Add $12.00 more for a free Klow Blend." */
+  next: (amount: string, name: string) => `Add ${amount} more for a free ${name}.`,
+  /**
+   * The savings bar pinned to the bottom of the screen once a gift is in the
+   * cart (components/cart/SavingsBar.tsx). The amount is the gifts' list
+   * prices plus any discount the cart has earned.
+   */
+  bar: {
+    count: (n: number) => `+${n}`,
+    countLabel: 'Free',
+    title: (n: number) =>
+      `${n} free ${n === 1 ? 'gift' : 'gifts'} in your cart`,
+    savings: (amount: string) => `${amount} in savings`,
+    open: 'View cart',
+    dismiss: 'Hide savings bar',
+  },
+  /** Stored on the order line, so the receipt and the packer both see why. */
+  metaLabel: 'Gift',
+  metaValue: 'Free with this order',
 };
 
 // ── Cart page (/cart/) ──────────────────────────────────────────────────────

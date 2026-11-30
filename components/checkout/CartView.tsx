@@ -25,6 +25,7 @@ import { track } from "@/lib/analytics";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { VerifiedMark } from "@/components/plate/VerifiedMark";
 import { formatMinor } from "@/components/checkout/money";
+import { GiftLines } from "@/components/cart/GiftLines";
 import { TotalsLedger } from "@/components/checkout/TotalsLedger";
 import { LineMeta } from "@/components/checkout/LineMeta";
 import { FreeShippingProgress } from "@/components/checkout/FreeShippingProgress";
@@ -318,6 +319,8 @@ export function CartView() {
               </li>
             ))}
           </ul>
+
+          <GiftLines className="mt-4" />
 
           <div className="mt-6">
             <Link
