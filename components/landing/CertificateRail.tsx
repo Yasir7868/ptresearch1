@@ -43,7 +43,7 @@ export function CertificateRail({ products }: { products: Product[] }) {
   if (rail.length < 2) return null;
 
   return (
-    <section className="py-16">
+    <section className="py-10 md:py-16">
       <div
         className={cn(
           CONTAINER,
@@ -91,7 +91,10 @@ export function CertificateRail({ products }: { products: Product[] }) {
         {rail.map((cert) => (
           <li
             key={cert.product.productId}
-            className="w-[220px] shrink-0 snap-start sm:w-[250px]"
+            // `relative`: the card holds an sr-only span (position: absolute). With
+            // no positioned ancestor inside the scroller it was placed against
+            // the page, ~1,800px out, and made the whole page wider than a phone.
+            className="relative w-[220px] shrink-0 snap-start sm:w-[250px]"
           >
             <a
               href={cert.coaUrl}

@@ -304,8 +304,11 @@ export function BuyPanel({ product }: { product: BuyPanelProduct }) {
       </div>
 
       <div className="flex items-center gap-5 max-[450px]:flex-col max-[450px]:gap-2.5">
-        {stepper("max-[450px]:w-[300px] max-[450px]:max-w-full", "max-[450px]:flex-1")}
-        {addButton("h-[52px] px-4")}
+        {/* Phones: both controls run the full width of the card (owner
+            request 2026-12-01) — the button was a 118px pill under a
+            300px stepper. */}
+        {stepper("max-[450px]:w-full", "max-[450px]:flex-1")}
+        {addButton("h-[52px] px-4 max-[450px]:h-[54px] max-[450px]:w-full")}
       </div>
 
       {/* Sticky add-to-cart bar */}

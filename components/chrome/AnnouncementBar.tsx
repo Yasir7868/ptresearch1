@@ -10,14 +10,15 @@
  *   CODE: PT25", "25% off all Research Compounds", "Shop Now", same bar.
  *
  * ONE ROW ON PHONES. Both lines are too long for a 390px screen and wrapped
- * to two rows, which cost ~17px of height above a hero that is already
- * height-capped (owner request 2026-09-28). So on phones the row is a fixed
- * 32px and only the offers cycle, every 4s — nothing is dropped, it arrives
- * in turn. On the homepage "FOR RESEARCH USE ONLY" does NOT cycle: the RUO
- * line is compliance framing, not a promo (PRODUCT.md), so it is pinned and
- * the two shipping offers alternate beside it — measured to fit at 390px.
+ * to two rows (owner request 2026-09-28), so the phone row is a fixed height.
+ * - Homepage (owner request 2026-12-01): the whole line runs right-to-left as
+ *   a ticker — RUO strip first, then the sale and the shipping offers, so
+ *   nothing is shortened — with a "Shop the sale" pill pinned at the right
+ *   while the sale is on. The track holds the line twice and slides half its
+ *   width (.bar-track, globals.css); prefers-reduced-motion parks it at the
+ *   start, which is the RUO strip. The hero below repeats the RUO sentence.
+ * - Other pages: the two halves of the PT25 line cycle every 4s, fading.
  * From md the whole line sits in one row as before.
- * prefers-reduced-motion swaps parts instantly instead of fading.
  */
 
 import { useEffect, useState } from "react";
@@ -60,7 +61,7 @@ const LINE =
 
 export function AnnouncementBar() {
   const isHome = usePathname() === "/";
-  const parts = isHome ? HOME_OFFERS : PROMO_PARTS;
+  const parts = PROMO_PARTS;
   const [index, setIndex] = useState(0);
   const reduced = useReducedMotion();
 
@@ -105,16 +106,40 @@ export function AnnouncementBar() {
         )}
       </div>
 
-      {/* Phones: fixed 32px row — RUO pinned on the homepage, offers cycle */}
-      <div className="relative flex h-8 items-center justify-center gap-2 overflow-hidden px-4 md:hidden">
-        {isHome ? (
-          <>
-            <span className={`${LINE} whitespace-nowrap`}>{HOME_PINNED}</span>
-            <span aria-hidden="true" className={LINE}>
-              ·
-            </span>
-          </>
-        ) : null}
+      {/* Phones, homepage: the full line as a ticker + the sale pill */}
+      {isHome ? (
+        <div className="flex h-9 items-center gap-2 pr-2.5 md:hidden">
+          <p className="sr-only">{HOME_PARTS.join(" · ")}</p>
+          <div
+            aria-hidden="true"
+            className="bar-fade min-w-0 flex-1 overflow-hidden"
+          >
+            <div className="bar-track flex w-max">
+              {[0, 1].map((half) => (
+                <span
+                  key={half}
+                  className={`${LINE} shrink-0 pr-8 whitespace-nowrap`}
+                >
+                  {HOME_PARTS.join("  ·  ")}
+                </span>
+              ))}
+            </div>
+          </div>
+          {heroPromo.enabled ? (
+            <Link
+              href="/catalog"
+              className="shrink-0 rounded-full bg-white px-2.5 py-[5px] text-[10px] font-extrabold tracking-[0.06em] whitespace-nowrap text-navy uppercase hover:text-cobalt"
+            >
+              {heroPromo.cta} <span aria-hidden="true">→</span>
+            </Link>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* Phones, other pages: fixed 32px row, the offers cycle */}
+      <div
+        className={`relative h-8 items-center justify-center gap-2 overflow-hidden px-4 md:hidden ${isHome ? "hidden" : "flex"}`}
+      >
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={index}

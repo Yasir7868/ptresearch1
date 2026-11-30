@@ -28,6 +28,7 @@ import { useCart } from "@/lib/cart";
 import { track } from "@/lib/analytics";
 import { formatMinor, priceLine } from "@/lib/format";
 import { formatPurity } from "@/components/catalog/format";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Arrow, CONTAINER, Kicker, SERIF } from "./parts";
 
@@ -249,6 +250,19 @@ export function BestSellers({ products }: { products: Product[] }) {
     []
   );
 
+  // Phones: the grid is a swipe rail (owner request 2026-12-01). The arrows
+  // move it one card at a time; swiping works without them.
+  const rail = useRef<HTMLUListElement>(null);
+  const step = (direction: 1 | -1) => {
+    const el = rail.current;
+    const card = el?.querySelector("li");
+    if (!el || !card) return;
+    el.scrollBy({
+      left: direction * (card.getBoundingClientRect().width + 12),
+      behavior: "smooth",
+    });
+  };
+
   const showToast = (message: string) => {
     setToast(message);
     if (timer.current) clearTimeout(timer.current);
@@ -256,8 +270,8 @@ export function BestSellers({ products }: { products: Product[] }) {
   };
 
   return (
-    <section className={cn(CONTAINER, "pt-10 pb-14")}>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <section className={cn(CONTAINER, "pt-8 pb-10 sm:pt-10 sm:pb-14")}>
+      <div className="mb-4 flex items-end justify-between gap-3 sm:mb-5 sm:flex-wrap">
         <div>
           <Kicker>{copy.eyebrow}</Kicker>
           <h2
@@ -272,7 +286,24 @@ export function BestSellers({ products }: { products: Product[] }) {
         {/* The homepage's route into the catalog now that the category grid
             is gone — outlined, so it does not compete with the cobalt Add to
             cart buttons in the grid below. */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex shrink-0 gap-2 sm:hidden">
+          {([-1, 1] as const).map((direction) => (
+            <button
+              key={direction}
+              type="button"
+              aria-label={direction < 0 ? copy.previous : copy.next}
+              onClick={() => step(direction)}
+              className="flex size-10 cursor-pointer items-center justify-center rounded-full border border-rule bg-white text-navy transition-colors active:border-cobalt active:bg-cobalt active:text-white"
+            >
+              {direction < 0 ? (
+                <ChevronLeftIcon aria-hidden="true" className="size-[18px]" />
+              ) : (
+                <ChevronRightIcon aria-hidden="true" className="size-[18px]" />
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="hidden flex-wrap items-center gap-x-4 gap-y-2 sm:flex">
           <p className="text-[14px] text-steel">{copy.note}</p>
           <Link
             href="/catalog"
@@ -283,13 +314,31 @@ export function BestSellers({ products }: { products: Product[] }) {
         </div>
       </div>
 
-      <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))]">
+      {/* Phones: one row, edge to edge, snapping card by card with the next
+          card showing at the right. From sm: the grid. */}
+      <ul
+        ref={rail}
+        className="-mx-6 flex snap-x snap-mandatory scroll-px-6 gap-3 overflow-x-auto px-6 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] [&::-webkit-scrollbar]:hidden"
+      >
         {products.map((product) => (
-          <li key={product.productId}>
+          <li
+            key={product.productId}
+            className="w-[60%] max-w-[240px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+          >
             <BestSellerCard product={product} onAdded={showToast} />
           </li>
         ))}
       </ul>
+
+      <div className="mt-5 sm:hidden">
+        <Link
+          href="/catalog"
+          className="flex h-[50px] items-center justify-center gap-2 rounded-full bg-cobalt text-[15px] font-bold text-white hover:text-white"
+        >
+          {copy.browseAll} <Arrow />
+        </Link>
+        <p className="mt-2.5 text-center text-[13px] text-steel">{copy.note}</p>
+      </div>
 
       {/* The design's cart toast — also the screen-reader announcement. */}
       <div

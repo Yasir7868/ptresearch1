@@ -230,6 +230,8 @@ export const redesignChrome = {
 };
 
 export const redesignHome = {
+  /** Phones: the pill pinned to the bottom of the homepage (FloatingShop). */
+  floatingShop: 'Shop now',
   hero: {
     /** heroCopy.heading with the design's closing period. */
     heading: 'Premium-Grade Peptides.',
@@ -257,6 +259,9 @@ export const redesignHome = {
     heading: 'Most ordered this month',
     note: 'All prices include batch COA',
     browseAll: 'Browse all products',
+    /** Phone swipe rail arrows. */
+    previous: 'Previous products',
+    next: 'Next products',
     addToCart: 'Add to cart',
     selectSize: 'Select size',
     inStock: 'In stock',

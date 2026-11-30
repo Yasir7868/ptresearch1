@@ -212,7 +212,7 @@ export function FilterGrid({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={catalogPage.searchPlaceholder}
                 aria-label={catalogPage.searchPlaceholder}
-                className="h-9 w-full rounded-lg border border-hairline bg-surface pr-3 pl-9 text-[13px] text-ink transition-colors placeholder:text-ink-muted/70 focus:border-green focus:outline-none"
+                className="h-10 w-full rounded-lg border border-hairline bg-surface pr-3 pl-9 text-[16px] md:h-9 md:text-[13px] text-ink transition-colors placeholder:text-ink-muted/70 focus:border-green focus:outline-none"
               />
             </div>
 
@@ -220,7 +220,7 @@ export function FilterGrid({
             <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
               <SelectTrigger
                 aria-label="Sort products"
-                className="h-9 shrink-0 border-hairline bg-surface text-[12px] font-medium text-ink"
+                className="h-10 shrink-0 border-hairline bg-surface text-[12px] md:h-9 font-medium text-ink"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -249,9 +249,9 @@ export function FilterGrid({
       </div>
 
       {/* ── Specimen-plate grid ────────────────────────────────────────── */}
-      <div className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
+      <div className="mx-auto max-w-7xl px-4 py-6 md:px-6 md:py-16">
         {filtered.length > 0 ? (
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-6 sm:gap-y-10 md:gap-x-8 md:gap-y-12 lg:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-6 sm:gap-y-10 md:gap-x-8 md:gap-y-12 lg:grid-cols-3">
             {filtered.map((p, i) => (
               <motion.li
                 key={p.productId}

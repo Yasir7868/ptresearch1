@@ -56,7 +56,7 @@ export function Marquee() {
   return (
     <section
       aria-hidden="true"
-      className="overflow-hidden border-b border-rule bg-white py-6 sm:py-8"
+      className="overflow-hidden border-b border-rule bg-white py-4 sm:py-8"
     >
       <div className="marquee-track flex w-max items-center">
         <Sequence />

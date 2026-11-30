@@ -112,10 +112,10 @@ function Bottle({ gift, index }: { gift: SaleGift; index: number }) {
   return (
     <li
       className={cn(
-        "sale-bottle relative w-[44%] max-w-[178px] sm:max-w-[210px] lg:w-[214px] lg:max-w-none xl:w-[244px]",
+        "sale-bottle relative w-[42%] max-w-[158px] sm:max-w-[210px] lg:w-[214px] lg:max-w-none xl:w-[244px]",
         // The second bottle stands a step lower, so the pair reads as a
         // group rather than a grid.
-        index % 2 === 1 && "mt-6 lg:mt-14"
+        index % 2 === 1 && "mt-5 lg:mt-14"
       )}
       style={delay(350 + index * 160)}
     >
@@ -153,7 +153,7 @@ function Bottle({ gift, index }: { gift: SaleGift; index: number }) {
           {copy.freeTag}
         </span>
 
-        <div className="px-3 pt-1 pb-3.5 text-center sm:px-4 sm:pb-4">
+        <div className="px-2.5 pt-0.5 pb-3 text-center sm:px-4 sm:pt-1 sm:pb-4">
           <p className="text-[14px] leading-[1.2] font-extrabold sm:text-[16px]">
             {gift.name}
           </p>
@@ -164,7 +164,14 @@ function Bottle({ gift, index }: { gift: SaleGift; index: number }) {
             ) : null}
             <span className="font-extrabold text-cobalt">{copy.free}</span>
           </p>
-          <p className="mt-2 inline-block rounded-full bg-mist px-2.5 py-1 text-[10px] font-bold tracking-[0.08em] text-navy uppercase sm:text-[11px]">
+          {/* Phones: the headline already says "with every order", so the
+              chip only earns its row there when the gift has a minimum. */}
+          <p
+            className={cn(
+              "mt-2 rounded-full bg-mist px-2.5 py-1 text-[10px] font-bold tracking-[0.08em] text-navy uppercase sm:inline-block sm:text-[11px]",
+              gift.minSubtotalMinor > 0 ? "inline-block" : "hidden"
+            )}
+          >
             {condition}
           </p>
         </div>
@@ -225,11 +232,17 @@ function SaleSection({
       <div
         className={cn(
           CONTAINER,
-          "grid items-center gap-x-10 gap-y-8 py-10 md:py-14 lg:min-h-[660px] lg:grid-cols-[minmax(0,1fr)_auto] lg:py-16"
+          // Below lg: one centred column — chip, headline, body, the bottles,
+          // then a full-width CTA and the stats (owner request 2026-12-01).
+          // From lg: copy and CTA stacked on the left, bottles on the right.
+          "grid gap-x-10 gap-y-5 pt-6 pb-8 text-center sm:gap-y-7 md:py-12 lg:min-h-[660px] lg:grid-cols-[minmax(0,1fr)_auto] lg:grid-rows-[auto_auto] lg:content-center lg:gap-y-0 lg:py-16 lg:text-left"
         )}
       >
-        <div className="max-w-[600px]">
-          <ul className="sale-rise flex flex-wrap gap-2" style={delay(0)}>
+        <div className="mx-auto max-w-[600px] lg:mx-0 lg:self-end">
+          <ul
+            className="sale-rise flex flex-wrap justify-center gap-2 lg:justify-start"
+            style={delay(0)}
+          >
             {copy.chips.map((chip, i) => (
               <li
                 key={chip}
@@ -237,7 +250,7 @@ function SaleSection({
                   "rounded-full px-3 py-1 text-[11px] font-extrabold tracking-[0.14em] uppercase sm:px-3.5 sm:py-1.5 sm:text-[12px]",
                   i === 0
                     ? "neon-chip inline-flex items-center gap-2"
-                    : "border border-white/25 text-haze-pale"
+                    : "hidden border border-white/25 text-haze-pale sm:block"
                 )}
               >
                 {i === 0 ? (
@@ -255,7 +268,7 @@ function SaleSection({
               the products in gradient and white, FREE in glowing gold at
               poster size. One h1, read in order by a screen reader. */}
           <h1
-            className="sale-rise mt-5 mb-4 font-manrope leading-[0.98] font-extrabold tracking-[-0.025em] text-white uppercase sm:mt-6 sm:mb-5"
+            className="sale-rise mt-4 mb-3 font-manrope leading-[0.98] font-extrabold tracking-[-0.025em] text-white uppercase sm:mt-6 sm:mb-5"
             style={delay(90)}
           >
             <span className="block text-[clamp(27px,5.1vw,58px)]">
@@ -273,7 +286,7 @@ function SaleSection({
           </h1>
 
           <p
-            className="sale-rise mb-6 text-[15px] leading-[1.55] text-pretty text-haze-light sm:mb-7 sm:text-[17px] sm:leading-[1.6]"
+            className="sale-rise mx-auto max-w-[330px] text-[14px] leading-[1.5] text-pretty text-haze-light sm:max-w-none sm:text-[17px] sm:leading-[1.6] lg:mb-7"
             style={delay(180)}
           >
             {/* The word "free" is lit wherever the sentence says it. */}
@@ -288,26 +301,53 @@ function SaleSection({
             )}
           </p>
 
+        </div>
+
+        <ul className="flex items-start justify-center gap-3.5 pb-3 sm:gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:justify-end lg:self-center lg:pb-0">
+          {gifts.map((gift, i) => (
+            <Bottle key={gift.product.productId} gift={gift} index={i} />
+          ))}
+        </ul>
+
+        <div className="mx-auto w-full max-w-[600px] lg:col-start-1 lg:row-start-2 lg:mx-0 lg:self-start">
           <div
-            className="sale-rise flex flex-wrap items-center gap-3"
+            className="sale-rise flex flex-wrap items-center justify-center gap-3 lg:justify-start"
             style={delay(270)}
           >
             <Link
               href="/catalog"
-              className="neon-cta inline-flex h-[58px] items-center gap-3 rounded-full px-9 text-[17px] font-extrabold text-white hover:text-white sm:px-12 sm:text-[18px]"
+              className="neon-cta inline-flex h-[54px] w-full items-center justify-center gap-3 rounded-full px-9 text-[17px] font-extrabold text-white hover:text-white sm:h-[58px] sm:w-auto sm:px-12 sm:text-[18px]"
             >
               {copy.cta} <Arrow />
             </Link>
             <Link
               href="#coa"
-              className="inline-flex h-[58px] items-center rounded-full border border-white/30 px-6 text-[15px] font-bold text-white transition-colors hover:border-white/60 hover:bg-white/8 hover:text-white sm:text-[16px]"
+              className="hidden h-[58px] items-center rounded-full border border-white/30 px-6 sm:inline-flex text-[15px] font-bold text-white transition-colors hover:border-white/60 hover:bg-white/8 hover:text-white sm:text-[16px]"
             >
               {heroCopy.trustCta}
             </Link>
           </div>
 
+          {/* Phones: the four stats as a 2 × 2 grid. From md the perks row
+              takes over. */}
+          <dl
+            className="sale-rise mt-6 grid grid-cols-2 gap-x-3 gap-y-4 border-t border-white/14 pt-5 md:hidden"
+            style={delay(360)}
+          >
+            {redesignHome.hero.stats.map((stat) => (
+              <div key={stat.label} className="flex flex-col-reverse">
+                <dt className="text-[12px] leading-[1.3] text-haze">
+                  {stat.label}
+                </dt>
+                <dd className="text-[20px] font-extrabold text-white">
+                  {stat.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+
           <ul
-            className="sale-rise mt-7 hidden flex-wrap gap-x-6 gap-y-2 border-t border-white/14 pt-5 text-[13px] font-semibold text-haze-light md:flex"
+            className="sale-rise mt-7 hidden flex-wrap justify-center gap-x-6 gap-y-2 border-t border-white/14 pt-5 text-[13px] font-semibold text-haze-light md:flex lg:justify-start"
             style={delay(360)}
           >
             {perks.map((perk) => (
@@ -321,12 +361,6 @@ function SaleSection({
             ))}
           </ul>
         </div>
-
-        <ul className="flex items-start justify-center gap-4 pb-6 sm:gap-6 lg:justify-end lg:pb-0">
-          {gifts.map((gift, i) => (
-            <Bottle key={gift.product.productId} gift={gift} index={i} />
-          ))}
-        </ul>
       </div>
     </section>
   );

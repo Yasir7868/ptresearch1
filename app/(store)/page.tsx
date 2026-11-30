@@ -37,6 +37,7 @@ import { BulkOrder } from "@/components/landing/BulkOrder";
 import { WhyUs } from "@/components/landing/WhyUs";
 import { HomeFaq } from "@/components/landing/HomeFaq";
 import { CtaBand } from "@/components/landing/CtaBand";
+import { FloatingShop } from "@/components/landing/FloatingShop";
 
 const sourceSerif = localFont({
   src: "../fonts/SourceSerif4-SemiBold-latin.woff2",
@@ -121,6 +122,7 @@ export default async function Home() {
       <WhyUs />
       <HomeFaq />
       <CtaBand />
+      <FloatingShop />
     </main>
   );
 }

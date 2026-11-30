@@ -36,7 +36,7 @@ export default async function CatalogPage() {
     <main>
       {/* ── Title movement ─────────────────────────────────────────────── */}
       <section className="paper-grain">
-        <div className="mx-auto max-w-7xl px-4 pt-16 pb-12 md:px-6 md:pt-24 md:pb-16">
+        <div className="mx-auto max-w-7xl px-4 pt-7 pb-6 md:px-6 md:pt-24 md:pb-16">
           <FadeInStagger>
             <FadeIn>
               <nav aria-label="Breadcrumb">
@@ -52,7 +52,7 @@ export default async function CatalogPage() {
               </nav>
             </FadeIn>
             <FadeIn>
-              <h1 className="display-hero mt-5 max-w-3xl text-[clamp(2.75rem,6.5vw,4.75rem)] text-ink">
+              <h1 className="display-hero mt-3 max-w-3xl text-[clamp(2.25rem,6.5vw,4.75rem)] md:mt-5 text-ink">
                 {catalogPage.title}
               </h1>
             </FadeIn>

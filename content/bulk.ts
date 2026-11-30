@@ -73,16 +73,11 @@ export const bulkMinUnits = bulkTiers[0]!.minUnits;
 export const bulkQuoteThreshold = 250;
 
 /**
- * Short filter-pill labels, by category slug. The taxonomy's full names
- * ("Melanocortin & Dermal Research") do not fit a row of pills.
+ * Filter-pill labels, by category slug. Only the categories listed here get
+ * a pill; the compound categories deliberately have none (owner directive
+ * 2026-12-01) and are reached through "All" and the search box.
  */
 export const bulkCategoryLabels: Record<string, string> = {
-  "tissue-regeneration-research": "Tissue Repair",
-  "metabolic-research": "Metabolic",
-  "endocrine-research": "Secretagogue",
-  "neuropeptide-research": "Neuro",
-  "cellular-mitochondrial-research": "Cellular",
-  "melanocortin-dermal-research": "Dermal",
   "research-blends": "Blends",
   "lab-supplies": "Supplies",
 };

@@ -1011,3 +1011,17 @@ hr {
   border-radius: 50%;
   background: var(--surface);
 }
+
+/* Research bar ticker (components/chrome/AnnouncementBar.tsx, phones on the
+   homepage): the line twice, sliding half the track's width. */
+.bar-track {
+  animation: pr-marquee 26s linear infinite;
+}
+.bar-fade {
+  mask-image: linear-gradient(to right, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar-track {
+    animation: none;
+  }
+}

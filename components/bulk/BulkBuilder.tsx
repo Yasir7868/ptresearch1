@@ -120,7 +120,8 @@ export function BulkBuilder({ products }: { products: Product[] }) {
   const categories = useMemo(() => {
     const seen = new Map<string, string>();
     for (const p of products) {
-      seen.set(p.categorySlug, bulkCategoryLabels[p.categorySlug] ?? p.categoryName);
+      const label = bulkCategoryLabels[p.categorySlug];
+      if (label) seen.set(p.categorySlug, label);
     }
     return [...seen].map(([slug, label]) => ({ slug, label }));
   }, [products]);

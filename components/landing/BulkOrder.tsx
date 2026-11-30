@@ -31,7 +31,7 @@ export function BulkOrder() {
       <div
         className={cn(
           CONTAINER,
-          "grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-10 py-16"
+          "grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-7 py-10 md:gap-10 md:py-16"
         )}
       >
         <div>

@@ -1,8 +1,9 @@
 /**
  * Footer — light ice-blue band (2026-09 CRO redesign, DESIGN.md §0): logo +
  * the brand line, "Useful Links", "Policies", and the live compliance line,
- * over a bottom rule with the copyright and accepted cards. Server component,
- * no client JS.
+ * over a bottom rule with the copyright and accepted cards. Server component;
+ * FooterColumn is its one client leaf (the link columns fold on phones, where
+ * the whole footer is centred — owner request 2026-12-01).
  *
  * Copy: live strings (footerCopy, brandConfig.hero.subhead, compliance,
  * termsPage) plus the design's labels (redesignChrome.footer). The design
@@ -20,6 +21,7 @@ import {
   redesignChrome,
   termsPage,
 } from "@/content/site-copy";
+import { FooterColumn } from "./FooterColumn";
 
 const { links } = footerCopy;
 const labels = redesignChrome.footer;
@@ -58,23 +60,22 @@ const linkClass = "text-cobalt transition-colors hover:text-navy-ink";
 export function Footer() {
   return (
     <footer className="border-t border-ice-rule bg-ice font-manrope leading-[normal] text-navy-ink">
-      <div className="mx-auto grid max-w-[1240px] grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-8 px-6 pt-12 pb-6">
-        <div>
+      <div className="mx-auto grid max-w-[1240px] px-6 pt-9 pb-6 text-center md:grid-cols-[repeat(auto-fit,minmax(220px,1fr))] md:gap-8 md:pt-12 md:text-left">
+        <div className="pb-6 md:pb-0">
           <Image
             src="/brand/logo-wordmark.png"
             alt={brandConfig.name}
             width={344}
             height={120}
-            className="mb-3.5 h-12 w-auto"
+            className="mx-auto mb-3.5 h-12 w-auto md:mx-0"
           />
-          <p className="text-[14px] leading-[1.6] text-steel-ink">
+          <p className="mx-auto max-w-[420px] text-[14px] leading-[1.6] text-steel-ink md:mx-0 md:max-w-none">
             {brandConfig.hero.subhead}
           </p>
         </div>
 
-        <div>
-          <p className="mb-3 font-extrabold">{footerCopy.linksHeading}</p>
-          <ul className="grid gap-2 text-[14px]">
+        <FooterColumn heading={footerCopy.linksHeading}>
+          <ul className="grid gap-3 text-[14px] md:gap-2">
             {USEFUL_LINKS.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className={linkClass}>
@@ -83,11 +84,10 @@ export function Footer() {
               </li>
             ))}
           </ul>
-        </div>
+        </FooterColumn>
 
-        <div>
-          <p className="mb-3 font-extrabold">{labels.policiesHeading}</p>
-          <ul className="grid gap-2 text-[14px]">
+        <FooterColumn heading={labels.policiesHeading}>
+          <ul className="grid gap-3 text-[14px] md:gap-2">
             {POLICY_LINKS.map((link) => (
               <li key={link.href}>
                 <Link href={link.href} className={linkClass}>
@@ -96,14 +96,14 @@ export function Footer() {
               </li>
             ))}
           </ul>
-        </div>
+        </FooterColumn>
 
-        <p className="text-[13px] leading-[1.6] font-semibold text-steel-ink italic">
+        <p className="border-t border-ice-rule pt-5 text-[13px] leading-[1.6] font-semibold text-steel-ink italic md:border-0 md:pt-0">
           {compliance.footerNote}
         </p>
       </div>
 
-      <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-2 border-t border-ice-rule px-6 pt-4 pb-7 text-[12px] text-steel">
+      <div className="mx-auto flex max-w-[1240px] flex-col items-center gap-2 border-t border-ice-rule px-6 pt-4 pb-7 text-center text-[12px] text-steel md:flex-row md:flex-wrap md:justify-between md:text-left">
         <span>
           © {new Date().getFullYear()} {brandConfig.name}™
         </span>

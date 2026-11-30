@@ -20,7 +20,7 @@ export function CtaBand() {
       <div
         className={cn(
           CONTAINER,
-          "flex flex-wrap items-center justify-between gap-5 py-14"
+          "flex flex-col items-center gap-5 py-10 text-center sm:flex-row sm:flex-wrap sm:justify-between sm:py-14 sm:text-left"
         )}
       >
         <div>
@@ -39,7 +39,10 @@ export function CtaBand() {
             {shippingSpeed.label} · {freeShipping.label}
           </p>
         </div>
-        <Link href="/catalog" className={PRIMARY_CTA}>
+        <Link
+          href="/catalog"
+          className={cn(PRIMARY_CTA, "w-full justify-center sm:w-auto")}
+        >
           {heroCopy.cta} <Arrow />
         </Link>
       </div>

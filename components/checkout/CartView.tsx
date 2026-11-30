@@ -245,7 +245,7 @@ export function CartView() {
         <p className="data-num text-[13px] text-ink-muted">{count}</p>
       </div>
 
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
         {/* Line items — warm ruled ledger in a soft rounded card on md+,
             stacked rows below. Rows keep their rules; the outer border is
             replaced by the ledger-card container. */}

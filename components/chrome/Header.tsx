@@ -7,9 +7,13 @@
  * (Catalog · Gift Card · Bulk Orders · COA / Lab Results · FAQ · Contact), and
  * on the right a product search (GET → /catalog?q=…, which FilterGrid reads),
  * "Track order", and the navy Cart button with its live count. Below lg the
- * nav, search and Track order move into a left sheet, and the row is lockup
- * on the left with cart + menu grouped on the right (owner request
- * 2026-09-28) — the cart shrinks to a 36px icon with the count as a badge.
+ * nav, search and Track order move into a left sheet, and the row reads
+ * menu · lockup · cart (owner request 2026-12-01, superseding 2026-09-28's
+ * cart + menu on the right): the menu button sits under the thumb that opens
+ * a sheet from that same edge, and the cart keeps the right corner to itself.
+ * The cart shrinks to a 36px icon with the count as a badge. On phones the
+ * sheet covers the whole screen — 52px rows with a chevron, then a rule and
+ * the quieter Track order / Cart rows.
  *
  * FITTING SIX NAV ITEMS ON ONE LINE. At 15px semibold the labels run 417px of
  * text (517px with gaps), and the row also carries the 126px lockup, the
@@ -42,7 +46,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import Form from "next/form";
-import { MenuIcon, SearchIcon, ShoppingCartIcon } from "lucide-react";
+import {
+  ChevronRightIcon,
+  MenuIcon,
+  SearchIcon,
+  ShoppingCartIcon,
+} from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -135,6 +144,16 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-rule bg-white/92 font-manrope leading-[normal] backdrop-blur-[10px]">
       <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-3 md:h-[68px] px-4 md:px-6 lg:gap-6">
+        {/* Menu — first below lg, on the edge its sheet opens from. */}
+        <button
+          type="button"
+          className="-ml-2 inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-navy-ink transition-colors hover:bg-mist lg:hidden"
+          aria-label={redesignChrome.menu}
+          onClick={() => setMenuOpen(true)}
+        >
+          <MenuIcon className="size-[22px]" />
+        </button>
+
         <Link href="/" className="flex shrink-0 items-center">
           <Logo />
         </Link>
@@ -201,16 +220,6 @@ export function Header() {
               {count > 99 ? "99+" : count}
             </span>
           </button>
-
-          {/* Menu — last, so the tap targets sit together on the right. */}
-          <button
-            type="button"
-            className="-mr-1.5 inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-navy-ink transition-colors hover:bg-mist lg:hidden"
-            aria-label={redesignChrome.menu}
-            onClick={() => setMenuOpen(true)}
-          >
-            <MenuIcon className="size-5" />
-          </button>
         </div>
       </div>
 
@@ -218,30 +227,73 @@ export function Header() {
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
         <SheetContent
           side="left"
-          className="flex flex-col rounded-r-2xl bg-white font-manrope"
+          className="flex flex-col gap-0 overflow-y-auto bg-white pb-[calc(24px+env(safe-area-inset-bottom))] font-manrope data-[side=left]:w-full sm:rounded-r-2xl"
         >
-          <SheetHeader className="border-b border-rule">
+          <SheetHeader className="h-14 shrink-0 flex-row items-center border-b border-rule px-5 py-0">
             <SheetTitle className="sr-only">{brandConfig.name}</SheetTitle>
-            <Logo className="h-10 self-start" />
-            <SheetDescription className="pt-1 text-[11px] font-bold tracking-[0.18em] text-steel uppercase">
+            <SheetDescription className="sr-only">
               {compliance.ruoStrip}
             </SheetDescription>
+            <Logo className="h-9 md:h-9" />
           </SheetHeader>
-          <div className="px-4">
+          <div className="px-5 pt-4">
             <SearchForm onSubmit={() => setMenuOpen(false)} />
           </div>
-          <nav aria-label="Mobile" className="flex flex-col px-4">
-            {[...NAV_LINKS, TRACK_ORDER].map((link) => (
+          <nav aria-label="Mobile" className="flex flex-col px-5 pt-2">
+            {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="border-b border-rule py-3.5 text-[15px] font-semibold text-navy-ink transition-colors hover:text-cobalt"
+                className="flex min-h-[52px] items-center justify-between gap-3 text-[16px] font-semibold text-navy-ink transition-colors hover:text-cobalt"
                 onClick={() => setMenuOpen(false)}
               >
                 {link.label}
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-steel/60"
+                />
               </Link>
             ))}
           </nav>
+          <div aria-hidden="true" className="mx-10 my-3 h-px shrink-0 bg-rule" />
+          <div className="flex flex-col px-5">
+            <Link
+              href={TRACK_ORDER.href}
+              className="flex min-h-[46px] items-center justify-between gap-3 text-[15px] font-semibold text-steel transition-colors hover:text-cobalt"
+              onClick={() => setMenuOpen(false)}
+            >
+              {TRACK_ORDER.label}
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-steel/60"
+              />
+            </Link>
+            <button
+              type="button"
+              className="flex min-h-[46px] cursor-pointer items-center justify-between gap-3 text-left text-[15px] font-semibold text-steel transition-colors hover:text-cobalt"
+              onClick={() => {
+                setMenuOpen(false);
+                setCartOpen(true);
+              }}
+            >
+              <span className="inline-flex items-center gap-2.5">
+                <ShoppingCartIcon aria-hidden="true" className="size-[17px]" />
+                {redesignChrome.cart}
+                {count > 0 ? (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-navy px-1.5 text-[11px] text-white tabular-nums">
+                    {count > 99 ? "99+" : count}
+                  </span>
+                ) : null}
+              </span>
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-steel/60"
+              />
+            </button>
+          </div>
+          <p className="mt-auto px-5 pt-6 text-[11px] font-bold tracking-[0.18em] text-steel uppercase">
+            {compliance.ruoStrip}
+          </p>
         </SheetContent>
       </Sheet>
 

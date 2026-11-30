@@ -15,7 +15,7 @@ export function WhyUs() {
     <section
       className={cn(
         CONTAINER,
-        "grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-10 py-16"
+        "grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-7 py-10 md:gap-10 md:py-16"
       )}
     >
       <div>

@@ -416,7 +416,7 @@ export function CheckoutForm({
 
   return (
     <FadeIn>
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <form onSubmit={handleSubmit} noValidate className="flex flex-col">
           {/*
             Sections 01–03 lock once the card surface is live. The order has
