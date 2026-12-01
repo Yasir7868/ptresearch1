@@ -113,6 +113,14 @@ export const accountCopy = {
     oauth: {
       cancelled: "Sign-in was cancelled. You can try again, or use your email and password.",
       signin_failed: "We could not complete that sign-in. Please try again, or use your email and password.",
+      // One per stage (app/api/auth/[provider]/callback) so a report of a failed
+      // sign-in says where it failed; the wording stays the same for the person.
+      signin_cookie: "That sign-in could not be matched to this browser. Please make sure cookies are allowed for this site and try again.",
+      signin_state: "We could not complete that sign-in. Please try again, or use your email and password.",
+      signin_client: "Sign in with Google is not available right now. Please use your email and password.",
+      signin_exchange: "That sign-in has expired. Please try again, or use your email and password.",
+      signin_verify: "We could not complete that sign-in. Please try again, or use your email and password.",
+      signin_error: "We could not complete that sign-in. Please try again, or use your email and password.",
       provider_unavailable: "That sign-in option is not available right now. Please use your email and password.",
       rate_limited: "Too many sign-in attempts. Please wait a few minutes and try again.",
       no_email: "That account did not share an email address, which we need for order receipts. Please create an account with your email instead.",

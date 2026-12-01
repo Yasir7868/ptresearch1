@@ -47,9 +47,18 @@ export function isOAuthProvider(value: string): value is OAuthProvider {
 
 /** Something went wrong that is safe to log but not to show verbatim. */
 export class OAuthError extends Error {
-  constructor(message: string) {
+  /**
+   * Which stage failed — safe to put in a URL (it says nothing about the
+   * person or the secret):
+   *   client    Google rejected our client id / secret
+   *   exchange  the one-time code was refused (expired, reused, wrong redirect)
+   *   verify    the ID token did not check out
+   */
+  readonly code: "client" | "exchange" | "verify";
+  constructor(message: string, code: "client" | "exchange" | "verify" = "verify") {
     super(message);
     this.name = "OAuthError";
+    this.code = code;
   }
 }
 
@@ -217,7 +226,8 @@ async function exchangeCode(
   const json = (await res.json().catch(() => null)) as { id_token?: unknown; error?: unknown } | null;
   if (!res.ok || !json || typeof json.id_token !== "string") {
     throw new OAuthError(
-      `${provider} token exchange failed (${res.status}${json?.error ? `: ${String(json.error)}` : ""})`
+      `${provider} token exchange failed (${res.status}${json?.error ? `: ${String(json.error)}` : ""})`,
+      json?.error === "invalid_client" || json?.error === "unauthorized_client" ? "client" : "exchange"
     );
   }
   return json.id_token;

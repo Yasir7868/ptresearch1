@@ -10,8 +10,10 @@
  *        - new person → a pending signup, and on to /account/complete for the
  *          Business Type and the Research Use Confirmation every account needs
  *
- * Every failure lands on /account with a short error code; the details go to
- * the server log, never into the URL.
+ * Every failure lands on /account with a short error code naming the stage
+ * that failed (signin_cookie, signin_state, signin_client, signin_exchange,
+ * signin_verify, signin_error); the details go to the server log, never into
+ * the URL.
  */
 
 import { timingSafeEqual } from "node:crypto";
@@ -22,6 +24,7 @@ import { requestMeta } from "@/lib/admin/session";
 import {
   completeAuthorization,
   isOAuthProvider,
+  OAuthError,
   providerConfigured,
   siteOrigin,
 } from "@/lib/customers/oauth";
@@ -59,9 +62,10 @@ async function handle(provider: string, fields: URLSearchParams): Promise<NextRe
 
   const code = field("code");
   const state = field("state");
-  if (!transaction || !code || !state || !sameString(state, transaction.state)) {
-    return fail("signin_failed");
-  }
+  // No transaction cookie: the sign-in was started on another host or in
+  // another browser, cookies are blocked, or it sat for over ten minutes.
+  if (!transaction) return fail("signin_cookie");
+  if (!code || !state || !sameString(state, transaction.state)) return fail("signin_state");
 
   try {
     const profile = await completeAuthorization(transaction, code);
@@ -79,7 +83,7 @@ async function handle(provider: string, fields: URLSearchParams): Promise<NextRe
   } catch (err) {
     if (err instanceof AdminConfigError) return fail("unavailable");
     console.error(`[auth] ${provider} sign-in failed`, err);
-    return fail("signin_failed");
+    return fail(err instanceof OAuthError ? `signin_${err.code}` : "signin_error");
   }
 }
 
