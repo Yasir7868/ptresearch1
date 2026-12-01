@@ -612,6 +612,11 @@ A staff back office for the WooCommerce store, in the same app.
    every deploy would erase staff accounts, so in production the admin panel
    shows a configuration message until this is set (Railway's
    `RAILWAY_VOLUME_MOUNT_PATH` is picked up automatically when a volume exists).
+   On a host with no volumes (Hostinger), set
+   `ADMIN_DB_PATH=~/ptresearch-data/admin.sqlite`: `~/` is the server
+   account's home directory, writable and outside the deploy folder. The same
+   file holds customer accounts and orders — if it cannot be opened, nobody
+   can create an account or check out, and `/admin/login` says so.
 3. **Secrets.** Set `WOO_WEBHOOK_SECRET` and `ADMIN_SETUP_TOKEN` to long random
    strings (`openssl rand -hex 32`). Deploy.
 4. **First owner.** Open `/admin`, enter the setup token, create your account.

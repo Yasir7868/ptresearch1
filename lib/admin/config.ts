@@ -11,11 +11,15 @@
  *   ADMIN_DB_PATH          SQLite file for staff accounts, sessions, activity.
  *                          Must be on persistent storage in production (on
  *                          Railway, a volume; RAILWAY_VOLUME_MOUNT_PATH is used
- *                          automatically when a volume is attached).
+ *                          automatically when a volume is attached). May
+ *                          start with "~/" for the server account's home
+ *                          directory, for hosts where the absolute path
+ *                          is not known in advance.
  *   ADMIN_SETUP_TOKEN      One-time secret required to create the first owner
  */
 
 import "server-only";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
 export const IS_PRODUCTION = process.env.NODE_ENV === "production";
@@ -82,7 +86,12 @@ export interface DbLocation {
  */
 export function dbLocation(): DbLocation {
   const explicit = env("ADMIN_DB_PATH");
-  if (explicit) return { path: explicit, source: "ADMIN_DB_PATH" };
+  if (explicit) {
+    // "~/data/admin.sqlite" → the home directory of the account the server
+    // runs as: outside the deploy folder, so it survives a redeploy.
+    const path = /^~[\\/]/.test(explicit) ? join(homedir(), explicit.slice(2)) : explicit;
+    return { path, source: "ADMIN_DB_PATH" };
+  }
 
   const volume = env("RAILWAY_VOLUME_MOUNT_PATH");
   if (volume) {

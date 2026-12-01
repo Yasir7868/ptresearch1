@@ -22,10 +22,13 @@ export async function adminReadiness(): Promise<Readiness> {
   } catch (err) {
     if (err instanceof AdminConfigError) return { ok: false, message: err.message };
     console.error("[admin] database unavailable", err);
+    // The error CODE only (EACCES, ENOENT, EROFS, ERR_SQLITE_ERROR…) — never
+    // the message, which can contain the path.
+    const code = (err as { code?: unknown } | null)?.code;
+    const reason = typeof code === "string" && /^[A-Z0-9_]{2,40}$/.test(code) ? ` (${code})` : "";
     return {
       ok: false,
-      message:
-        "The admin database couldn't be opened. Check that ADMIN_DB_PATH points to a writable location on persistent storage.",
+      message: `The admin database couldn't be opened${reason}. Check that ADMIN_DB_PATH points to a writable location on persistent storage.`,
     };
   }
 }
