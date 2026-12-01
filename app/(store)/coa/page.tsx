@@ -27,7 +27,7 @@ for (const [key, value] of Object.entries(coaMapRaw as Record<string, unknown>))
   if (typeof rec.productId === "number") certByProductId.set(rec.productId, rec);
 }
 
-// The live /coa/ page: a searchable list of products; Purity / Endotoxin open
+// The /coa page: a searchable list of products, each under its catalog name; Purity / Endotoxin open
 // the certificate PDF in a panel with the product's price and Add to Cart.
 export default async function CoaPage() {
   const products = await getCatalog();
@@ -42,7 +42,9 @@ export default async function CoaPage() {
     const p = byId.get(row.productId);
     items.push({
       id: row.productId,
-      name: row.name,
+      // The name the product is sold under; the list's own label only when
+      // the catalog does not carry the product.
+      name: p?.displayName ?? row.name,
       batch: cert?.label,
       image: p?.images[0]?.src ?? row.image,
       purityUrl,

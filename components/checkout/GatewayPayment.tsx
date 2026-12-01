@@ -32,7 +32,8 @@ import { mountGatewayEmbeddedCheckout } from "@/lib/gateway/browser";
 import type { GatewayEmbeddedCheckoutMount } from "@/lib/gateway/types";
 import { assertSessionAmount } from "@/lib/gateway/order";
 import { track } from "@/lib/analytics";
-import { checkoutPage } from "@/content/site-copy";
+import { checkoutPage, redesignChrome } from "@/content/site-copy";
+import { CardLogos } from "@/components/chrome/CardLogos";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const SESSION_ENDPOINT = "/api/payment/embedded-session";
@@ -58,6 +59,14 @@ export interface CheckoutBuyerPayload {
   state: string;
   postcode: string;
   notes?: string | undefined;
+  /** Required: the use type this order is for (content/account.ts). */
+  businessType: string;
+  /** Optional EIN / Tax ID. */
+  taxId?: string | undefined;
+  /** The Research Use Confirmation checkbox. The server requires `true`. */
+  researchUseConfirmed: boolean;
+  /** The terms checkbox. The server requires `true`. */
+  termsAccepted: boolean;
 }
 
 interface SessionResponse {
@@ -229,6 +238,7 @@ export function GatewayPayment({
       {/* The SDK mounts the processor's iframe here. */}
       <div id="embedded-checkout" />
       <p className="micro-label mt-4">{checkoutPage.paymentMethod.description}</p>
+      <CardLogos label={redesignChrome.footer.cardsLabel} className="mt-3" />
     </div>
   );
 }

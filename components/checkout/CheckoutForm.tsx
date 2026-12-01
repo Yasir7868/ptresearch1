@@ -9,14 +9,21 @@
  * (react-hook-form is not installed; shadcn's Field primitives are
  * presentation-only and dependency-free).
  *
+ * AN ACCOUNT IS REQUIRED. The page only renders this form for a signed-in
+ * customer (app/(store)/checkout/page.tsx shows the sign-in / create-account
+ * panel otherwise), and the payment route refuses a request without a
+ * customer session. The order's email is the account's email.
+ *
  * The flow:
- *   - Sections 01–03 collect contact, shipping and notes.
- *   - The moment the whole form validates — terms checkbox included — the
- *     processor's embedded card surface mounts in section 04 (GatewayPayment).
+ *   - 01 shows the account; 02–04 collect shipping, business details (a
+ *     required Business Type and an optional EIN / Tax ID) and notes.
+ *   - The moment the whole form validates — the Research Use Confirmation and
+ *     the terms checkbox included — the processor's embedded card surface
+ *     mounts in section 05 (GatewayPayment).
  *     Card data is entered inside the processor's own frame; this site never
  *     sees a card number, and the frame carries its own pay button, so this
  *     form has no submit button of its own.
- *   - While that surface is live, 01–03 are locked behind a disabled fieldset.
+ *   - While that surface is live, 02–04 are locked behind a disabled fieldset.
  *     The order has been created and priced by then and the processor holds a
  *     session for it; letting the address drift underneath would ship the
  *     parcel somewhere the order does not say. "Edit order details" tears the
@@ -34,7 +41,9 @@
  *
  * Trust graft #4: the live terms checkbox ("I have read and agree to the
  * website terms and conditions") is zod-required — the order cannot be
- * placed unchecked.
+ * placed unchecked. The Research Use Confirmation beside it (processor
+ * requirement, 2026-12) is required the same way, and the server checks both
+ * again before it creates the order.
  */
 
 import {
@@ -63,7 +72,11 @@ import {
 } from "@/components/ui/select";
 import { useCart } from "@/lib/cart";
 import { track } from "@/lib/analytics";
-import { cartPage, checkoutPage, checkoutPayment } from "@/content/site-copy";
+import { cartPage, checkoutPage, checkoutPayment, redesignChrome } from "@/content/site-copy";
+import { compliance } from "@/content/compliance";
+import { BUSINESS_TYPES, TAX_ID_PATTERN } from "@/content/account";
+import { signOutAccount } from "@/app/(store)/account/actions";
+import { CardLogos } from "@/components/chrome/CardLogos";
 import {
   GatewayPayment,
   type CheckoutBuyerPayload,
@@ -90,7 +103,6 @@ import {
 // ---------------------------------------------------------------------------
 
 const checkoutSchema = z.object({
-  email: z.email("Enter a valid email address."),
   firstName: z.string().trim().min(1, "Enter a first name."),
   lastName: z.string().trim().min(1, "Enter a last name."),
   address1: z.string().trim().min(4, "Enter a street address."),
@@ -102,13 +114,22 @@ const checkoutSchema = z.object({
     .trim()
     .regex(/^\d{5}(-\d{4})?$/, "Enter a valid ZIP Code (12345 or 12345-6789)."),
   notes: z.string().trim().max(500, "Keep order notes under 500 characters."),
+  // Required: designates the use type. Saved on the order.
+  businessType: z.enum(BUSINESS_TYPES, checkoutPage.businessTypeRequired),
+  // Optional: the field must be offered, never demanded.
+  taxId: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || TAX_ID_PATTERN.test(v), checkoutPage.taxIdInvalid),
   method: z.enum(PAYMENT_METHOD_IDS, "Select a payment method."),
   // Trust graft #4 — the order cannot be placed without accepting the terms.
   terms: z.literal(true, checkoutPage.termsRequired),
+  // Research Use Confirmation — research use only, not for human or animal
+  // consumption, qualified researcher 18+. Required on every order.
+  researchUse: z.literal(true, compliance.researchUseRequired),
 });
 
 type TextField =
-  | "email"
   | "firstName"
   | "lastName"
   | "address1"
@@ -116,11 +137,21 @@ type TextField =
   | "city"
   | "state"
   | "zip"
-  | "notes";
-type ErrorKey = TextField | "method" | "terms";
+  | "notes"
+  | "businessType"
+  | "taxId";
+type ErrorKey = TextField | "method" | "terms" | "researchUse";
+
+/** The signed-in customer, as the server page hands it over. */
+export interface CheckoutCustomer {
+  email: string;
+  firstName: string;
+  lastName: string;
+  businessType: string;
+  taxId: string;
+}
 
 interface FormValues {
-  email: string;
   firstName: string;
   lastName: string;
   address1: string;
@@ -129,12 +160,14 @@ interface FormValues {
   state: string;
   zip: string;
   notes: string;
+  businessType: string;
+  taxId: string;
   method: PaymentMethodId | "";
   terms: boolean;
+  researchUse: boolean;
 }
 
 const INITIAL_VALUES: FormValues = {
-  email: "",
   firstName: "",
   lastName: "",
   address1: "",
@@ -143,9 +176,13 @@ const INITIAL_VALUES: FormValues = {
   state: "",
   zip: "",
   notes: "",
+  businessType: "",
+  taxId: "",
   // The live checkout pre-selects its only gateway.
   method: PAYMENT_METHODS[0]?.id ?? "",
+  // Never pre-ticked: each order is confirmed deliberately.
   terms: false,
+  researchUse: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -189,15 +226,28 @@ interface PendingCheckout {
 
 export function CheckoutForm({
   paymentEnabled,
+  customer,
 }: {
   /** True when the deployment has gateway credentials. */
   paymentEnabled: boolean;
+  /** The signed-in account placing the order. */
+  customer: CheckoutCustomer;
 }) {
   const { items, count, totals, clear } = useCart();
   const ready = useCartReady();
   const router = useRouter();
 
-  const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
+  // The account's name and business details pre-fill the form; the two
+  // confirmations never do.
+  const [values, setValues] = useState<FormValues>(() => ({
+    ...INITIAL_VALUES,
+    firstName: customer.firstName,
+    lastName: customer.lastName,
+    businessType: (BUSINESS_TYPES as readonly string[]).includes(customer.businessType)
+      ? customer.businessType
+      : "",
+    taxId: customer.taxId,
+  }));
   const [errors, setErrors] = useState<Partial<Record<ErrorKey, string>>>({});
   const [placing, setPlacing] = useState(false);
   const [pending, setPending] = useState<PendingCheckout | null>(null);
@@ -248,6 +298,9 @@ export function CheckoutForm({
 
   const setTerms = (terms: boolean) => apply({ ...values, terms }, "terms");
 
+  const setResearchUse = (researchUse: boolean) =>
+    apply({ ...values, researchUse }, "researchUse");
+
   /**
    * Build the payment payload from validated details.
    *
@@ -271,7 +324,7 @@ export function CheckoutForm({
     const receipt: DemoOrder = {
       orderNumber,
       createdAt: new Date().toISOString(),
-      email: data.email,
+      email: customer.email,
       method: data.method,
       shipTo: {
         name: `${data.firstName} ${data.lastName}`,
@@ -289,7 +342,8 @@ export function CheckoutForm({
     };
 
     const buyer: CheckoutBuyerPayload = {
-      email: data.email,
+      // The account's email. The server uses the session's, whatever is sent.
+      email: customer.email,
       firstName: data.firstName,
       lastName: data.lastName,
       address1: data.address1,
@@ -298,6 +352,11 @@ export function CheckoutForm({
       state: data.state,
       postcode: data.zip,
       ...(data.notes ? { notes: data.notes } : {}),
+      businessType: data.businessType,
+      ...(data.taxId ? { taxId: data.taxId } : {}),
+      // Both are z.literal(true) above: this payload cannot be built unticked.
+      researchUseConfirmed: data.researchUse,
+      termsAccepted: data.terms,
     };
 
     // References only — the server decides what each of these costs. A line
@@ -417,9 +476,35 @@ export function CheckoutForm({
   return (
     <FadeIn>
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col">
+        <div className="flex min-w-0 flex-col">
+          {/* 01 — Account. Outside the checkout form: signing out is its own
+              form, and the email here is the account's, not a field. */}
+          <section className="flex flex-col gap-4 pb-10">
+            <SectionHead index="01">{checkoutPage.accountHeading}</SectionHead>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl border border-hairline bg-surface px-4 py-3.5">
+              <p className="min-w-0 text-[14px] leading-relaxed text-ink-muted">
+                {checkoutPage.signedInAs}{" "}
+                <span className="font-medium break-all text-ink">{customer.email}</span>
+              </p>
+              <form action={signOutAccount}>
+                <input type="hidden" name="next" value="/checkout" />
+                <button
+                  type="submit"
+                  disabled={locked || placing}
+                  className="cursor-pointer text-[13px] font-medium text-green underline underline-offset-2 transition-colors hover:text-green-deep disabled:cursor-not-allowed disabled:text-ink-muted"
+                >
+                  {checkoutPage.notYou}
+                </button>
+              </form>
+            </div>
+            <p className="text-[13px] leading-relaxed text-ink-muted">
+              {checkoutPage.emailHelp}
+            </p>
+          </section>
+
+        <form onSubmit={handleSubmit} noValidate className="hairline-t flex flex-col pt-10">
           {/*
-            Sections 01–03 lock once the card surface is live. The order has
+            Sections 02–04 lock once the card surface is live. The order has
             been created and priced by then, and the processor is holding a
             session for it — letting the address drift underneath that would
             ship the parcel somewhere the order does not say. "Edit details"
@@ -428,30 +513,8 @@ export function CheckoutForm({
             disabling still reaches every control inside it.
           */}
           <fieldset disabled={locked} className="contents">
-          {/* 01 — Contact */}
-          <section className="flex flex-col gap-5 pb-10">
-            <SectionHead index="01">{checkoutPage.contactHeading}</SectionHead>
-
-            <Field data-invalid={!!errors.email}>
-              <FieldLabel htmlFor="checkout-email">
-                {checkoutPage.emailLabel}
-              </FieldLabel>
-              <Input
-                id="checkout-email"
-                type="email"
-                autoComplete="email"
-                value={values.email}
-                onChange={(e) => setText("email", e.target.value)}
-                aria-invalid={errors.email ? true : undefined}
-                className="h-10"
-              />
-              <FieldDescription>{checkoutPage.emailHelp}</FieldDescription>
-              <FieldError>{errors.email}</FieldError>
-            </Field>
-          </section>
-
           {/* 02 — Shipping address */}
-          <section className="hairline-t flex flex-col gap-5 py-10">
+          <section className="flex flex-col gap-5 pb-10">
             <SectionHead index="02">{checkoutPage.shippingHeading}</SectionHead>
 
             <div className="grid gap-5 sm:grid-cols-2">
@@ -578,9 +641,61 @@ export function CheckoutForm({
             </div>
           </section>
 
-          {/* 03 — Additional notes */}
+          {/* 03 — Business details: the required Business Type (the use
+              type this order is for) and the optional EIN / Tax ID. */}
           <section className="hairline-t flex flex-col gap-5 py-10">
-            <SectionHead index="03">{checkoutPage.notesHeading}</SectionHead>
+            <SectionHead index="03">{checkoutPage.businessHeading}</SectionHead>
+
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field data-invalid={!!errors.businessType}>
+                <FieldLabel htmlFor="checkout-business-type">
+                  {checkoutPage.businessTypeLabel}
+                </FieldLabel>
+                <Select
+                  value={values.businessType}
+                  onValueChange={(v) => setText("businessType", v)}
+                >
+                  <SelectTrigger
+                    id="checkout-business-type"
+                    className="h-10 w-full"
+                    aria-required="true"
+                    aria-invalid={errors.businessType ? true : undefined}
+                  >
+                    <SelectValue placeholder={checkoutPage.businessTypePlaceholder} />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    {BUSINESS_TYPES.map((type) => (
+                      <SelectItem key={type} value={type}>
+                        {type}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <FieldError>{errors.businessType}</FieldError>
+              </Field>
+
+              <Field data-invalid={!!errors.taxId}>
+                <FieldLabel htmlFor="checkout-tax-id">
+                  {checkoutPage.taxIdLabel}
+                </FieldLabel>
+                <Input
+                  id="checkout-tax-id"
+                  autoComplete="off"
+                  maxLength={30}
+                  value={values.taxId}
+                  onChange={(e) => setText("taxId", e.target.value)}
+                  aria-invalid={errors.taxId ? true : undefined}
+                  className="data-num h-10"
+                />
+                <FieldDescription>{checkoutPage.taxIdHelp}</FieldDescription>
+                <FieldError>{errors.taxId}</FieldError>
+              </Field>
+            </div>
+          </section>
+
+          {/* 04 — Additional notes */}
+          <section className="hairline-t flex flex-col gap-5 py-10">
+            <SectionHead index="04">{checkoutPage.notesHeading}</SectionHead>
 
             <Field data-invalid={!!errors.notes}>
               <FieldLabel htmlFor="checkout-notes">
@@ -599,9 +714,17 @@ export function CheckoutForm({
           </section>
           </fieldset>
 
-          {/* 04 — Payment method */}
+          {/* 05 — Payment method */}
           <section className="hairline-t flex flex-col gap-5 py-10">
-            <SectionHead index="04">{checkoutPage.paymentHeading}</SectionHead>
+            <SectionHead index="05">{checkoutPage.paymentHeading}</SectionHead>
+
+            {/* The accepted card brands, as logos (no Mastercard). */}
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[13px] text-ink-muted">
+                {checkoutPage.acceptedCards}
+              </span>
+              <CardLogos label={redesignChrome.footer.cardsLabel} />
+            </div>
 
             <RadioGroup
               value={values.method}
@@ -648,6 +771,27 @@ export function CheckoutForm({
               </Link>
               {privacyNotice.after}
             </p>
+
+            {/* Research Use Confirmation — required on every order. */}
+            <Field data-invalid={!!errors.researchUse}>
+              <label
+                htmlFor="checkout-research-use"
+                className="flex cursor-pointer items-start gap-3"
+              >
+                <Checkbox
+                  id="checkout-research-use"
+                  checked={values.researchUse}
+                  onCheckedChange={(checked) => setResearchUse(checked === true)}
+                  aria-required="true"
+                  aria-invalid={errors.researchUse ? true : undefined}
+                  className="mt-0.5 bg-surface"
+                />
+                <span className="text-sm leading-relaxed text-ink">
+                  {compliance.researchUseConfirmation}
+                </span>
+              </label>
+              <FieldError>{errors.researchUse}</FieldError>
+            </Field>
 
             {/* Trust graft #4 — the live terms checkbox, required */}
             <Field data-invalid={!!errors.terms}>
@@ -757,6 +901,7 @@ export function CheckoutForm({
             )}
           </section>
         </form>
+        </div>
 
         <OrderSummary />
       </div>

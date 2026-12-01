@@ -49,7 +49,46 @@ RUO framing is a first-class trust element. Strings live in
 - Footer: **"All products are sold for research, laboratory, or analytical
   purposes only, and are not for human consumption"**
 - Age-gate disclaimer and the product-description RUO line.
-- The live site has no FDA disclaimer; none is shown.
+- **FDA disclaimer** (`compliance.fdaDisclaimer`): printed in full in the
+  footer of every page and as §21 of the Terms. The wording is the payment
+  processor's (review of 2026-11-30) — do not paraphrase it. It is issued
+  under `MERCHANT_NAME` in `content/compliance.ts`; set that to the legal /
+  DBA name if it differs from the brand name.
+- **Research Use Confirmation** (`compliance.researchUseConfirmation`): a
+  required checkbox at registration and on every checkout. All three parts
+  are required: research use only, not for human or animal consumption,
+  qualified researcher 18+.
+
+## Processor requirements (review of 2026-11-30) — do not regress
+
+- **An account with a password is required to order.** `/checkout` shows the
+  sign-in / create-account panel to a signed-out visitor, and
+  `/api/payment/embedded-session` returns 401 without a customer session.
+  Accounts: `lib/customers/`, forms `components/account/`, copy and the
+  Business Type list `content/account.ts`. Sign in with Google
+  (`lib/customers/oauth.ts`) is an alternative to the password, never a way
+  round the rest: a first social sign-in still has to complete
+  `/account/complete` (Business Type + Research Use Confirmation + Terms)
+  before an account exists.
+- **Business Type** is required at registration and on every order; **EIN /
+  Tax ID** is offered at checkout and always optional. Both are stored on the
+  order with the time the confirmations were accepted.
+- **No "FREE" promotional wording.** Gifts are "included" (`giftCopy`,
+  `redesignHome.heroPromo`). "Free shipping" is allowed.
+- **"Size", never "Dosage"**, for the size option.
+- **Never "compounded" / "compounding"** about this business, except inside
+  the FDA disclaimer.
+- **Product descriptions** are specific to each product and state the form:
+  `content/product-descriptions.ts`. Every lyophilized product says
+  "Supplied as a lyophilized powder for laboratory research", with the amount
+  read from the catalog. Descriptions use the site's product names.
+- **COA names match product names, and each button opens that product's own
+  report** (`content/coa-list.ts`). No certificate for a product = no button,
+  never another product's file.
+- **Card logos** (Visa, American Express, Discover; never Mastercard) in the
+  footer and on checkout: `components/chrome/CardLogos.tsx`.
+- **No demo pages.** Track Order looks up real orders; the affiliate page is
+  gone.
 
 ## HARD RULES (violations = rework)
 

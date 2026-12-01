@@ -1,8 +1,9 @@
 /**
- * lib/admin/db.ts — SERVER-ONLY. The admin panel's own small database:
- * staff accounts, sessions, invite/reset links, the activity log and a little
- * operational state (last webhook seen). Orders, products and customers are
- * NOT stored here — WooCommerce stays the system of record for those.
+ * lib/admin/db.ts — SERVER-ONLY. The app's own small database: staff
+ * accounts, sessions, invite/reset links, the activity log, a little
+ * operational state (last webhook seen), and — for the storefront — the
+ * orders taken here and the customer accounts that place them. WooCommerce
+ * stays the system of record for products, prices and stock.
  *
  * SQLite through Node's built-in `node:sqlite` (Node >= 22.13): no native
  * dependency to compile, one file to back up. The connection is opened lazily
@@ -168,6 +169,90 @@ const MIGRATIONS: readonly string[] = [
     excluded_from_coupons INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX order_items_order ON order_items (order_id);
+  `,
+  // 4 — customer accounts (lib/customers/). A password-protected account is
+  // required before an order can be placed (payment processor review,
+  // 2026-11-30). Customers are a SEPARATE table from staff `users` with their
+  // own sessions table and cookie: a customer session can never be read as a
+  // staff session, and nothing in /admin looks at these rows for access.
+  //
+  // Each order records who placed it and what they attested to at checkout:
+  // the business type, the optional EIN / Tax ID, and when the research-use
+  // confirmation and the terms were accepted.
+  `
+  CREATE TABLE customers (
+    id                TEXT PRIMARY KEY,
+    email             TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    first_name        TEXT NOT NULL,
+    last_name         TEXT NOT NULL,
+    password_hash     TEXT NOT NULL,
+    business_type     TEXT NOT NULL,
+    tax_id            TEXT,
+    research_use_confirmed_at INTEGER NOT NULL,
+    terms_accepted_at INTEGER NOT NULL,
+    status            TEXT NOT NULL DEFAULT 'active',
+    failed_logins     INTEGER NOT NULL DEFAULT 0,
+    locked_until      INTEGER,
+    last_login_at     INTEGER,
+    created_at        INTEGER NOT NULL,
+    updated_at        INTEGER NOT NULL
+  );
+
+  CREATE TABLE customer_sessions (
+    id                TEXT PRIMARY KEY,
+    customer_id       TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    created_at        INTEGER NOT NULL,
+    expires_at        INTEGER NOT NULL,
+    last_seen_at      INTEGER NOT NULL,
+    ip                TEXT,
+    user_agent        TEXT
+  );
+  CREATE INDEX customer_sessions_customer ON customer_sessions(customer_id);
+
+  ALTER TABLE orders ADD COLUMN customer_id TEXT;
+  ALTER TABLE orders ADD COLUMN business_type TEXT;
+  ALTER TABLE orders ADD COLUMN tax_id TEXT;
+  ALTER TABLE orders ADD COLUMN research_use_confirmed_at INTEGER;
+  ALTER TABLE orders ADD COLUMN terms_accepted_at INTEGER;
+  CREATE INDEX orders_customer ON orders (customer_id);
+  `,
+  // 5 — "Sign in with Google" (lib/customers/oauth.ts).
+  //
+  // customer_identities links a provider's stable id for a person (`subject`,
+  // the ID token's `sub`) to a customer. The join is on (provider, subject),
+  // never on the email, which a person can change at the provider.
+  //
+  // customer_pending_signups holds a verified provider profile for the few
+  // minutes between a first social sign-in and the person completing the
+  // registration form: an account still needs a Business Type and the
+  // Research Use Confirmation, which no provider can supply. `id` is the
+  // SHA-256 of a token held in an httpOnly cookie.
+  //
+  // An account created this way has no password; customers.password_hash
+  // holds a sentinel that no password can ever verify against.
+  `
+  CREATE TABLE customer_identities (
+    provider          TEXT NOT NULL,
+    subject           TEXT NOT NULL,
+    customer_id       TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+    email             TEXT,
+    created_at        INTEGER NOT NULL,
+    last_used_at      INTEGER NOT NULL,
+    PRIMARY KEY (provider, subject)
+  );
+  CREATE INDEX customer_identities_customer ON customer_identities(customer_id);
+
+  CREATE TABLE customer_pending_signups (
+    id                TEXT PRIMARY KEY,
+    provider          TEXT NOT NULL,
+    subject           TEXT NOT NULL,
+    email             TEXT NOT NULL,
+    first_name        TEXT NOT NULL DEFAULT '',
+    last_name         TEXT NOT NULL DEFAULT '',
+    next              TEXT NOT NULL DEFAULT '/account',
+    created_at        INTEGER NOT NULL,
+    expires_at        INTEGER NOT NULL
+  );
   `,
 ];
 

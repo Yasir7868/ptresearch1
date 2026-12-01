@@ -29,6 +29,8 @@
 // - The homepage says "2-Day Shipping"; the FAQ says 2-4 business days.
 // - The homepage shows both "21+ States Covered" and "50+ States".
 
+import { compliance } from './compliance';
+
 export interface FaqItem { q: string; a: string; }
 export interface FaqGroup { label: string; items: FaqItem[]; }
 export interface LegalBlock { type: 'p' | 'li' | 'subheading'; text: string; }
@@ -88,14 +90,14 @@ export const contactInfo = {
 };
 
 // ── Age gate (live homepage popup) ──────────────────────────────────────────
-// The role <select> has no label on the live site. Its disclaimer line is
-// compliance.ageGateDisclaimer.
+// Its disclaimer line is compliance.ageGateDisclaimer. The gate is a
+// click-through; the account, Business Type and Research Use Confirmation
+// that an order requires live in content/account.ts and content/compliance.ts.
 export const ageGate = {
   heading: 'TO ENTER THIS WEBSITE YOU MUST BE OVER 21 YEARS OLD',
   subtext: 'By entering this site, you are accepting our Terms and Conditions',
   confirmAge: 'I am 21 years of age or older.',
-  confirmUse: 'I understand these products are for research use only and are not for human consumption.',
-  roleOptions: ['Private Research', 'Academic Institution', 'Commercial Laboratory', 'Clinical Research'],
+  confirmUse: 'I understand these products are for research use only and are not for human or animal consumption.',
   acceptLabel: 'Accept',
   declineLabel: 'Decline',
 };
@@ -111,7 +113,7 @@ export const accessDenied = {
 export const heroCopy = {
   eyebrow: 'HIGHEST QUALITY',
   heading: 'Premium-Grade Peptides',
-  body: 'At Primetime Research, we’re committed to providing researchers with the highest quality peptides and peptide blends in the industry. Manufactured and compounded in the USA under strict quality standards. These products are for research use only and not intended for human or animal consumption, diagnostic use, or therapeutic application of any kind.',
+  body: 'At Primetime Research, we’re committed to providing researchers with the highest quality peptides and peptide blends in the industry. Manufactured in the USA under strict quality standards. These products are for research use only and not intended for human or animal consumption, diagnostic use, or therapeutic application of any kind.',
   cta: 'View Catalog',
   trustHeading: 'Trusted by Researchers Worldwide',
   /** Rendered live as one heading: "99%+ Purity". */
@@ -213,6 +215,8 @@ export const redesignChrome = {
     contact: 'Contact',
   },
   trackOrder: 'Track order',
+  account: 'Account',
+  signIn: 'Sign in',
   cart: 'Cart',
   menu: 'Menu',
   searchLabel: 'Search products',
@@ -225,7 +229,8 @@ export const redesignChrome = {
     shipping: 'Shipping Policy',
     refunds: 'Refunds',
     // Design listed Mastercard; live checkout: "Mastercard is not accepted."
-    payments: 'Encrypted checkout · Visa · Amex · Discover',
+    payments: 'Encrypted checkout',
+    cardsLabel: 'Accepted cards',
   },
 };
 
@@ -324,8 +329,9 @@ export const redesignHome = {
     open: 'Open certificate',
   },
   /**
-   * Black Friday sale hero (owner request 2026-11-30): a free Klow Blend and
-   * a free Bacteriostatic Water. While `enabled`, the homepage opens on
+   * Black Friday sale hero (owner request 2026-11-30): a Klow Blend and a
+   * Bacteriostatic Water included with the order (worded "included", never
+   * "free": processor requirement, 2026-12). While `enabled`, the homepage opens on
    * components/landing/HeroSale.tsx and the research bar names the sale; set
    * it to false and both return to the standing film hero and bar, untouched.
    *
@@ -344,30 +350,30 @@ export const redesignHome = {
       { productId: 658, name: 'Klow Blend', note: 'KPV · BPC-157 · TB-500 · GHK-Cu' },
       { productId: 662, name: 'Bacteriostatic Water', note: 'USP Grade' },
     ] as { productId: number; name: string; note?: string }[],
-    chips: ['Black Friday Sale', 'Free gifts', 'No code needed'],
+    chips: ['Black Friday Sale', 'Gifts included', 'No code needed'],
     // The headline, in the three voices the neon type sets it in: the two
     // products (gradient, then white), the big gold word, the closing line.
-    // Read together: "Klow Blend + BAC Water — FREE — with your order."
+    // Read together: "Klow Blend + BAC Water — INCLUDED — with your order."
     headingLead: 'Klow Blend',
     headingJoin: '+ BAC Water',
-    headingFree: 'Free',
+    headingIncluded: 'Included',
     emphasis: 'with your order',
     emphasisAll: 'with every order',
     /** One sentence per gift, then the tail. */
-    /** Used instead when every gift is unconditional: "A and B ship free…". */
-    bodyAll: (names: string) => `${names} ship free with every order.`,
-    bodyEvery: (name: string) => `${name} ships free with every order.`,
+    /** Used instead when every gift is unconditional: "A and B are included…". */
+    bodyAll: (names: string) => `${names} are included with every order.`,
+    bodyEvery: (name: string) => `${name} is included with every order.`,
     bodyOver: (name: string, amount: string) =>
-      `Add a free ${name} when your order reaches ${amount}.`,
+      `${name} is included when your order reaches ${amount}.`,
     bodyTail: 'Added to your cart automatically. For research use only.',
     conditionEvery: 'With every order',
     conditionOver: (amount: string) => `On orders ${amount}+`,
     cta: 'Shop the sale',
     perks: ['Added to your cart automatically', 'No code needed'],
-    freeTag: 'FREE',
-    free: 'Free',
+    includedTag: 'INCLUDED',
+    included: 'Included',
     /** Homepage research bar: the full line (xl+) and the short one. */
-    bar: 'Black Friday Sale: Free Klow Blend + BAC Water on every order',
+    bar: 'Black Friday Sale: Klow Blend + BAC Water included with every order',
     barShort: 'Black Friday Sale',
   },
   /** Best-seller size line: "70mg · 99.27% purity". */
@@ -480,18 +486,19 @@ export const catalogPage = {
 
 // ── Product page template (every live product) ──────────────────────────────
 // "Description" shows the WooCommerce short description; "Usage" and "FAQ" come
-// from the long description. Every product's sizes sit under "Dosage" pills.
+// from the long description. Every product's sizes sit under "Size" pills
+// ("Dosage" until 2026-12: the word suggests human use).
 export const productPage = {
   questionsPrefix: 'Questions about',
   inStock: 'In Stock',
   outOfStock: 'Out of Stock',
   categoryLabel: 'Category:',
-  dosageLabel: 'Dosage',
+  sizeLabel: 'Size',
   shipsToday: 'Order Now, Ships Today',
   purchaseType: 'One-time purchase',
   addToCart: 'Add to cart',
   outOfStockButton: 'Out of stock',
-  /** WooCommerce's alert when Add to cart is pressed before a dosage is picked. */
+  /** WooCommerce's alert when Add to cart is pressed before a size is picked. */
   selectOptionsAlert: 'Please select some product options before adding this product to your cart.',
   descriptionHeading: 'Description',
   usageHeading: 'Usage',
@@ -516,10 +523,10 @@ export const coaPage = {
   endotoxinCertificate: 'Endotoxin Certificate',
   openPdf: 'Open PDF in New Tab',
   selectedDocumentLabel: 'Selected Document',
-  dosageLabel: 'Dosage',
+  sizeLabel: 'Size',
   priceLabel: 'Price',
   addToCart: 'Add to Cart',
-  selectDosage: 'Select a Dosage',
+  selectSize: 'Select a Size',
   adding: 'Adding...',
   added: 'Added ✓',
   addError: 'Could not add product to cart.',
@@ -534,6 +541,29 @@ export const trackOrderPage = {
   emailLabel: 'Billing email',
   emailPlaceholder: 'Email you used during checkout.',
   submit: 'Track',
+  // Result of a lookup against this site's own order records (2026-12).
+  notFound: 'We could not find an order with that Order ID and billing email. Check both and try again, or contact us.',
+  rateLimited: 'Too many attempts. Please wait a few minutes and try again.',
+  resultHeading: (orderNumber: string) => `Order ${orderNumber}`,
+  placedLabel: 'Placed',
+  statusLabel: 'Status',
+  paymentLabel: 'Payment',
+  totalLabel: 'Total',
+  shipToLabel: 'Shipping to',
+  itemsLabel: 'Items',
+  statuses: {
+    pending: 'Awaiting payment',
+    processing: 'Paid. Being prepared for shipment.',
+    cancelled: 'Cancelled',
+    failed: 'Payment failed',
+  } as Record<string, string>,
+  payments: {
+    unpaid: 'Not paid',
+    paid: 'Paid',
+    failed: 'Failed',
+    expired: 'Expired',
+  } as Record<string, string>,
+  help: 'Tracking details are emailed when the parcel ships. Questions about this order?',
 };
 
 // ── Side cart (every page) ──────────────────────────────────────────────────
@@ -548,15 +578,16 @@ export const sideCartCopy = {
   checkout: 'Checkout',
 };
 
-// ── Free gifts (cart drawer, /cart, /checkout, stored order) ────────────────
+// ── Included gifts (cart drawer, /cart, /checkout, stored order) ────────────
+// Worded "included", never "free" (processor requirement, 2026-12).
 // No live counterpart to harvest: the live store's gift plugin prints its own
 // labels. The rules are brandConfig.promos.freeGifts; the arithmetic lib/gifts.ts.
 export const giftCopy = {
-  heading: 'Free with this order',
-  tag: 'FREE',
-  free: 'Free',
-  /** "Add $12.00 more for a free Klow Blend." */
-  next: (amount: string, name: string) => `Add ${amount} more for a free ${name}.`,
+  heading: 'Included with this order',
+  tag: 'INCLUDED',
+  included: 'Included',
+  /** "Add $12.00 more and a Klow Blend is included." */
+  next: (amount: string, name: string) => `Add ${amount} more and a ${name} is included.`,
   /**
    * The savings bar pinned to the bottom of the screen once a gift is in the
    * cart (components/cart/SavingsBar.tsx). The amount is the gifts' list
@@ -564,16 +595,16 @@ export const giftCopy = {
    */
   bar: {
     count: (n: number) => `+${n}`,
-    countLabel: 'Free',
+    countLabel: 'Gifts',
     title: (n: number) =>
-      `${n} free ${n === 1 ? 'gift' : 'gifts'} in your cart`,
+      `${n} ${n === 1 ? 'gift' : 'gifts'} included in your cart`,
     savings: (amount: string) => `${amount} in savings`,
     open: 'View cart',
     dismiss: 'Hide savings bar',
   },
   /** Stored on the order line, so the receipt and the packer both see why. */
   metaLabel: 'Gift',
-  metaValue: 'Free with this order',
+  metaValue: 'Included with this order',
 };
 
 // ── Cart page (/cart/) ──────────────────────────────────────────────────────
@@ -650,6 +681,20 @@ export const checkoutPage = {
   shipping: 'Shipping',
   total: 'Total',
   giftCardPrompt: 'Redeem a gift card?',
+  // 2026-12 (payment processor requirements): an account is required to
+  // order, the order carries a business type, an optional EIN / Tax ID and a
+  // required research-use confirmation (content/compliance.ts).
+  accountHeading: 'Account',
+  signedInAs: 'Signed in as',
+  notYou: 'Not you? Sign out',
+  businessHeading: 'Business details',
+  businessTypeLabel: 'Business type',
+  businessTypePlaceholder: 'Select a business type…',
+  businessTypeRequired: 'Select a business type.',
+  taxIdLabel: 'EIN / Tax ID (optional)',
+  taxIdHelp: 'For institutional or business purchases. Leave blank if it does not apply.',
+  taxIdInvalid: 'Enter a valid EIN / Tax ID, or leave it blank.',
+  acceptedCards: 'We accept',
 };
 
 // ── Checkout, payment step ──────────────────────────────────────────────────
@@ -662,7 +707,7 @@ export const checkoutPayment = {
   heading: 'Payment',
   backToDetails: 'Edit order details',
   /** Section 04 before the details above are complete enough to load the card. */
-  awaitingDetails: 'Complete your contact and shipping details above, and accept the terms, to load the secure card form here.',
+  awaitingDetails: 'Complete your shipping and business details above, then confirm research use and accept the terms, to load the secure card form here.',
   /** Re-arm after unlocking the details without changing anything. */
   resumePayment: 'Continue to payment',
   shipTo: 'Shipping to',
@@ -703,7 +748,7 @@ export const termsPage: LegalDocumentCopy = {
   title: 'Terms and Conditions',
   metaTitle: 'TERMS AND CONDITIONS',
   entity: 'PrimeTime Peptides',
-  lastUpdated: 'Last Updated: February 22, 2026',
+  lastUpdated: 'Last Updated: December 1, 2026',
   sections: [
     {
       "heading": "1. Acceptance of Terms",
@@ -1027,6 +1072,15 @@ export const termsPage: LegalDocumentCopy = {
           "type": "p",
           "text": "For legal correspondence, use subject line “Legal Notice.”"
         }
+      ]
+    },
+    {
+      // Added 2026-12 (payment processor requirement). The wording is fixed:
+      // content/compliance.ts → fdaDisclaimer, also printed in the footer.
+      "heading": `21. ${compliance.fdaHeading}`,
+      "blocks": [
+        { "type": "p", "text": compliance.fdaDisclaimer },
+        { "type": "p", "text": compliance.footerNote },
       ]
     }
   ],
@@ -1410,14 +1464,6 @@ export const privacyPage: LegalDocumentCopy = {
 };
 
 export const privacySections: LegalSection[] = privacyPage.sections;
-
-// ── Affiliates ──────────────────────────────────────────────────────────────
-// Both live pages are plugin dashboards (Coupon Affiliates) with no prose; the
-// only copy is the page title and the PT25 promo banner (brandConfig.promos).
-export const affiliatePages = {
-  dashboardTitle: 'Affiliate Dashboard',
-  registrationTitle: 'Affiliate Registration',
-};
 
 // ── 404 ─────────────────────────────────────────────────────────────────────
 export const notFoundPage = {

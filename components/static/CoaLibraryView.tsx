@@ -3,7 +3,7 @@
 /**
  * CoaLibraryView — the live /coa/ page: a search box over a list of products,
  * each with Purity / Endotoxin buttons. A button opens the certificate PDF in
- * a panel beside the product's price, a dosage picker for sized products,
+ * a panel beside the product's price, a size picker for sized products,
  * Add to Cart and "Open PDF in New Tab".
  *
  * Measurements, colors and the system font stack are the live widget's own
@@ -150,7 +150,7 @@ function CertificateModal({
     doc === "purity" ? coaPage.purityCertificate : coaPage.endotoxinCertificate;
   const docName = doc === "purity" ? coaPage.purityButton : coaPage.endotoxinButton;
 
-  // A range until a dosage is picked, as live.
+  // A range until a size is picked, as live.
   const price = product
     ? selected
       ? formatMinor(selected.priceMinor, product.currencyMinorUnit)
@@ -160,7 +160,7 @@ function CertificateModal({
   const addLabel = !product?.available
     ? productPage.outOfStockButton
     : needsSize
-      ? coaPage.selectDosage
+      ? coaPage.selectSize
       : status === "adding"
         ? coaPage.adding
         : status === "added"
@@ -247,7 +247,7 @@ function CertificateModal({
               {sizes.length > 0 ? (
                 <div className={cardClass}>
                   <div className="mb-3 text-[11px] font-bold tracking-[0.8px] text-[#8a8f98] uppercase">
-                    {coaPage.dosageLabel}
+                    {coaPage.sizeLabel}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {sizes.map((v) => {

@@ -96,6 +96,7 @@ export default async function SiteOrdersPage({
                 <th>Order</th>
                 <th>Placed</th>
                 <th>Customer</th>
+                <th>Business type</th>
                 <th>Payment</th>
                 <th className="num">Items</th>
                 <th className="num">Total</th>
@@ -126,6 +127,27 @@ export default async function SiteOrdersPage({
                     <span className="block text-[12px] text-ink-muted">
                       {order.buyer.city}, {order.buyer.state}
                     </span>
+                  </td>
+                  <td>
+                    {/* What the buyer attested to at checkout. Orders taken
+                        before accounts existed carry none of it. */}
+                    {order.compliance ? (
+                      <>
+                        <span className="block text-ink">
+                          {order.compliance.businessType}
+                        </span>
+                        <span className="block text-[12px] text-ink-muted">
+                          {order.compliance.taxId
+                            ? `EIN / Tax ID ${order.compliance.taxId}`
+                            : "No EIN / Tax ID"}
+                        </span>
+                        <span className="block text-[12px] text-ink-muted">
+                          Research use confirmed
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-ink-muted">—</span>
+                    )}
                   </td>
                   <td>
                     <span

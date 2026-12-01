@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * GiftLines — the free gifts the cart has earned, and the next one within
+ * GiftLines — the included gifts the cart has earned, and the next one within
  * reach. One block for the cart drawer, /cart and the checkout summary, so
  * the three can never disagree about what ships.
  *
@@ -55,7 +55,7 @@ export function GiftLines({ className }: { className?: string }) {
                   ) : null}
                 </div>
                 <span className="data-num text-[13px] font-semibold text-ok">
-                  {giftCopy.free}
+                  {giftCopy.included}
                 </span>
               </li>
             ))}

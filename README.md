@@ -13,10 +13,10 @@ https://primetime-redesign-production.up.railway.app (noindexed).
 
 What works today:
 
-- Home, catalog, category pages, one page per live product, COA page (a copy of
-  the live /coa/ list and PDF panel; purity and endotoxin certificates
+- Home, catalog, category pages, one page per live product, COA page (a
+  searchable list and PDF panel; purity and endotoxin certificates
   self-hosted under `public/coas/`, rows in `content/coa-list.ts`), FAQ, terms, privacy,
-  shipping, contact, affiliates, track-order.
+  shipping, contact, account, track-order.
 - Digital gift card (`/gift-card`): a rebuild of the live `/digtal-gift-card/`
   page, which ships its own UI from an Elementor HTML widget rather than the
   Advanced Gift Cards plugin's form. Amount is a six-stop **slider** ($25 →
@@ -37,6 +37,13 @@ What works today:
   `https://ptresearch.shop/wp-json/wc/store/v1` at build time and revalidate.
 - Age gate (crawler-safe client overlay, cookie-persisted).
 - Cart drawer and cart page.
+
+Added for the payment processor's review of 2026-11-30 (see "Customer
+accounts and compliance" below): customer accounts, an account-gated
+checkout with Business Type, optional EIN / Tax ID and a Research Use
+Confirmation, the FDA disclaimer in the footer and Terms, product-specific
+descriptions, self-hosted product images, card logos, and a working Track
+Order page.
 
 What is a demo, not wired to WooCommerce yet:
 
@@ -63,7 +70,6 @@ What is a demo, not wired to WooCommerce yet:
   The intended production path is a `WooCommerceCartAdapter` over the Store
   API cart endpoints (Cart-Token plus Nonce headers) behind `/api/cart/*`
   proxy routes, with offline Zelle/Venmo gateways as WooCommerce plugins.
-- Track-order lookup and the affiliate dashboard are placeholders.
 
 Card payment on this Next.js site is live and every order is stored in the
 admin database (`/admin/site-orders`), but nothing is written to WooCommerce
@@ -111,6 +117,7 @@ npm run typecheck
 | `PAYMENT_GATEWAY_API_BASE_URL` | unset | Payment: processor API origin. Unset = checkout shows "payment not available" |
 | `PAYMENT_GATEWAY_MERCHANT_TOKEN` | unset | Payment: merchant token. Server-only; authorizes charges and signs callbacks |
 | `SITE_URL` | `NEXT_PUBLIC_SITE_URL` | Payment: public origin for callback + return URLs and wallet domain registration |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | Accounts: "Continue with Google". Unset = no button |
 | `BULK_QUOTE_WEBHOOK_URL` | unset | Bulk: where `/bulk` quote requests are POSTed. Unset = logged server-side only |
 | `BULK_QUOTE_WEBHOOK_TOKEN` | unset | Bulk: optional bearer token sent with that POST |
 
@@ -302,6 +309,109 @@ Against a live catalog and a stand-in processor API:
 - **No email is sent** — not the receipt, not the staff notification.
 - **Stock is not reserved** between order creation and payment, so two people
   can pay for the last vial. Woo order creation is where that gets resolved.
+
+## Customer accounts and compliance
+
+Built for the payment processor's review of 2026-11-30. PRODUCT.md lists the
+rules that must not regress; this is how they are implemented.
+
+### An account is required to order
+
+- **`lib/customers/store.ts`** — register, verify a sign-in, update business
+  details. Passwords are scrypt (the staff scheme, `lib/admin/password.ts`);
+  five wrong passwords lock an account for 15 minutes.
+- **`lib/customers/session.ts`** — sessions in an httpOnly cookie
+  (`__Host-pt_customer` in production), only the token's hash stored.
+- **Migration 4** (`lib/admin/db.ts`) — `customers`, `customer_sessions`,
+  and the compliance columns on `orders`. Customers are a separate table
+  from staff `users`, with a separate cookie: a customer session is
+  meaningless to `/admin`.
+- **`app/(store)/account`** — `/account`: sign in / create account, then
+  details, business type, EIN / Tax ID and order history.
+- **`components/account/AuthPanel.tsx`** — the sign-in / create-account
+  panel. Registration requires a Business Type, the Research Use Confirmation
+  checkbox and the Terms checkbox; the Server Action re-validates all three.
+- **`/checkout`** renders that panel for a signed-out visitor
+  (`CheckoutGate`) and the form only for a signed-in one. The gate is also
+  enforced where it matters: `/api/payment/embedded-session` answers 401
+  without a customer session, uses the ACCOUNT's email for the order, and
+  refuses an order unless `researchUseConfirmed` and `termsAccepted` are
+  literally `true` and a valid Business Type is present.
+- Every order stores `customer_id`, `business_type`, `tax_id` (optional),
+  `research_use_confirmed_at` and `terms_accepted_at`. Staff see them on
+  `/admin/site-orders`.
+
+### Sign in with Google
+
+Optional, alongside email and password. The button appears only when
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set (see `.env.example`),
+so a deployment without them shows email and password only. Google is the
+only social provider.
+
+- **`lib/customers/oauth.ts`** — the OpenID Connect code flow, on node:crypto
+  and fetch (no auth library): state + nonce + PKCE, the code
+  exchange, and ID-token verification — RS256 signature against the
+  provider's published keys, issuer, audience, expiry and nonce.
+- **`app/api/auth/[provider]/start`** and **`/callback`** — the two legs
+  (`provider` is always `google`; anything else is a 404).
+- **Migration 5** — `customer_identities` (provider + the provider's stable
+  subject id → customer) and `customer_pending_signups`.
+- **A first social sign-in does not create an account.** The verified profile
+  is parked and the person is sent to `/account/complete` for the Business
+  Type, the Research Use Confirmation and the Terms — the same things a
+  password registration requires. The email comes from the provider, never
+  from that form.
+- **Linking.** A social sign-in whose email matches an existing account is
+  linked to it only when the provider vouches for the email
+  (`email_verified`); otherwise it is refused, so an unverified address can
+  never be used to take over an account. An account created by social sign-in
+  has no password and cannot be opened with one.
+
+Setup — register this redirect URI exactly
+(`SITE_URL` is the public origin, e.g. `https://ptresearch.shop`):
+
+| Provider | Redirect URI | Where |
+|---|---|---|
+| Google | `<SITE_URL>/api/auth/google/callback` | Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web application). Also set the OAuth consent screen (app name, support email, the `email` and `profile` scopes) and publish it. |
+
+Then set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` on the host.
+
+The flow is verified end to end against a stand-in provider (including forged
+state, a rogue signing key, `alg: none`, wrong audience / issuer / nonce and
+an expired token, all refused). **It has not been run against the real Google
+service** — the registered redirect URI is the live site's, so do one real
+sign-in there after setting the two values.
+
+Customer accounts live in the same SQLite file as orders (`ADMIN_DB_PATH`),
+so the volume requirement is unchanged — but losing the file now also loses
+customer accounts. **Back it up.**
+
+**Not built: self-service password reset.** There is no email service in this
+stack, so the sign-in form sends people to Contact. `setCustomerPassword()`
+in `lib/customers/store.ts` is the staff-side reset; wire it to an admin page
+or add an email provider before launch volume makes this a support burden.
+
+### Content that lives in this repo, not in WooCommerce
+
+- **Product descriptions** — `content/product-descriptions.ts`, keyed by
+  product id, applied by `lib/woo/local-content.ts`. The store's short
+  descriptions are one template sentence on every product; these replace it.
+  The amount in each description is read from the catalog's sizes.
+  **A new product needs an entry here**, or it shows the store's text.
+- **Product images** — `public/product-vials/<productId>.webp`, also applied
+  by `local-content.ts`. Product pages no longer depend on the WordPress host
+  answering image requests. The gallery's second image is the product's own
+  purity-certificate thumbnail (`content/coa-thumbs.json`); a product with
+  no certificate thumbnail shows the vial only. **A new product needs its
+  vial image added**, or it falls back to the store's image URL.
+- **FDA disclaimer / research-use wording** — `content/compliance.ts`.
+
+### Track Order
+
+`/track-order` looks an order up in this site's order table by Order ID and
+billing email together (`app/(store)/track-order/actions.ts`), rate limited
+per IP. It reports order and payment status; there is no carrier tracking
+number in the data yet, so it does not show one.
 
 ## Bulk ordering (`/bulk` + homepage section)
 

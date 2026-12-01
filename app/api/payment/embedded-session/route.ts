@@ -10,6 +10,13 @@
  * payment can never exist without an order to attach it to, and a customer
  * cannot choose their own price by editing the request.
  *
+ * AN ACCOUNT IS REQUIRED (payment processor review, 2026-11-30). No customer
+ * session, no order: the request is refused with 401 before anything is
+ * priced. The order's email is the ACCOUNT'S email, whatever the body says,
+ * and the order records the customer, the Business Type, the optional EIN /
+ * Tax ID and the moment the Research Use Confirmation and the terms were
+ * accepted. Both confirmations must arrive as literal `true`.
+ *
  * Idempotent on `checkout_id`: the same key returns the existing order's
  * session rather than creating a second order. That is what makes the
  * browser's retry-on-error safe.
@@ -33,6 +40,9 @@ import {
   updateOrderBuyer,
 } from "@/lib/orders/store";
 import { US_STATES } from "@/components/checkout/us-states";
+import { readCustomerSession } from "@/lib/customers/session";
+import { BUSINESS_TYPES, TAX_ID_PATTERN } from "@/content/account";
+import { compliance } from "@/content/compliance";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,6 +76,17 @@ const BodySchema = z.object({
     state: z.string().trim().refine((s) => STATE_CODES.includes(s), "Unknown state."),
     postcode: z.string().trim().regex(/^\d{5}(-\d{4})?$/, "Invalid ZIP Code."),
     notes: z.string().trim().max(500).optional(),
+    businessType: z.enum(BUSINESS_TYPES, "Select a business type."),
+    taxId: z
+      .string()
+      .trim()
+      .regex(TAX_ID_PATTERN, "Enter a valid EIN / Tax ID, or leave it blank.")
+      .optional(),
+    researchUseConfirmed: z.literal(true, compliance.researchUseRequired),
+    termsAccepted: z.literal(
+      true,
+      "Please read and accept the terms and conditions to proceed with your order."
+    ),
   }),
   lines: z.array(LineSchema).min(1).max(100),
   coupons: z.array(z.string().trim().max(40)).max(5).optional(),
@@ -76,6 +97,15 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: "Payment is not configured on this deployment." },
       { status: 503 }
+    );
+  }
+
+  // The gate: an order can only be placed from a signed-in account.
+  const customer = await readCustomerSession();
+  if (!customer) {
+    return NextResponse.json(
+      { error: "Sign in to your account to place an order." },
+      { status: 401 }
     );
   }
 
@@ -92,13 +122,28 @@ export async function POST(request: Request) {
     );
   }
 
-  const body = parsed.data;
+  // The order belongs to the account: its email is the session's.
+  const body = {
+    ...parsed.data,
+    buyer: { ...parsed.data.buyer, email: customer.email },
+  };
   const siteUrl = gatewaySiteUrl();
+  const attestedAt = Date.now();
+  const orderCompliance = {
+    customerId: customer.id,
+    businessType: body.buyer.businessType,
+    ...(body.buyer.taxId ? { taxId: body.buyer.taxId } : {}),
+    researchUseConfirmedAt: attestedAt,
+    termsAcceptedAt: attestedAt,
+  };
 
   try {
     // A retry for a checkout that already has an order resumes it rather than
-    // creating a second order for the same basket.
-    const existing = body.order_key ? getOrderByKey(body.order_key) : null;
+    // creating a second order for the same basket. Only the account that
+    // created an order may resume it: anyone else's key is treated as unknown.
+    const found = body.order_key ? getOrderByKey(body.order_key) : null;
+    const existing =
+      found && found.compliance?.customerId === customer.id ? found : null;
     if (existing && existing.paymentStatus === "paid") {
       return NextResponse.json(
         { error: "This order has already been paid." },
@@ -116,10 +161,15 @@ export async function POST(request: Request) {
     if (order) {
       // Resuming: the customer may have unlocked and edited their details
       // since the order was created, so the row is brought up to date.
-      updateOrderBuyer(order.id, body.buyer);
+      updateOrderBuyer(order.id, body.buyer, orderCompliance);
       order = getOrderByKey(order.orderKey) ?? order;
     } else {
-      order = createOrder({ buyer: body.buyer, lines, totals });
+      order = createOrder({
+        buyer: body.buyer,
+        compliance: orderCompliance,
+        lines,
+        totals,
+      });
     }
 
     const gatewayOrder = buildGatewayOrder({

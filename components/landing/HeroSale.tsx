@@ -1,12 +1,12 @@
 /**
  * HeroSale — the Black Friday hero (heroPromo.enabled): the offer on the
- * left, the free bottles on the right, on a midnight field of drifting light.
+ * left, the included bottles on the right, on a midnight field of drifting light.
  * It replaces the film hero while the sale runs; components/landing/Hero.tsx
  * is untouched and returns when the flag is off.
  *
  * Layout follows the promo-hero pattern this was asked to match: a row of
  * sale chips, a large offer headline, one short paragraph, the action, and
- * the gift bottles each tagged FREE.
+ *  the gift bottles each tagged INCLUDED.
  *
  * NOTHING ABOUT THE OFFER IS TYPED INTO THIS FILE. Each bottle's condition,
  * size, photograph and list price come from the gift rule the cart itself
@@ -21,7 +21,7 @@
  * it — no cut-out files to maintain.
  *
  * Motion is CSS only (globals.css, "Sale hero"): a staggered rise, a slow
- * bob per bottle, breathing light under each, a FREE tag that pops and
+ * bob per bottle, breathing light under each, an INCLUDED tag that pops and
  * glints. All of it stops under prefers-reduced-motion.
  * Server component.
  */
@@ -150,7 +150,7 @@ function Bottle({ gift, index }: { gift: SaleGift; index: number }) {
           className="sale-tag absolute top-3 left-3 rounded-full bg-[linear-gradient(100deg,#f7cf6b,#d9a23a_55%,#ffe9a8)] px-3 py-1 text-[11px] font-extrabold tracking-[0.14em] text-midnight shadow-[0_6px_18px_rgba(245,190,80,.55)] sm:text-[12px]"
           style={delay(350 + index * 160)}
         >
-          {copy.freeTag}
+          {copy.includedTag}
         </span>
 
         <div className="px-2.5 pt-0.5 pb-3 text-center sm:px-4 sm:pt-1 sm:pb-4">
@@ -162,7 +162,7 @@ function Bottle({ gift, index }: { gift: SaleGift; index: number }) {
             {gift.listPrice ? (
               <s className="text-steel tabular-nums">{gift.listPrice}</s>
             ) : null}
-            <span className="font-extrabold text-cobalt">{copy.free}</span>
+            <span className="font-extrabold text-cobalt">{copy.included}</span>
           </p>
           {/* Phones: the headline already says "with every order", so the
               chip only earns its row there when the gift has a minimum. */}
@@ -265,7 +265,7 @@ function SaleSection({
           </ul>
 
           {/* Neon headline (globals.css, "Neon type"): heavy uppercase sans,
-              the products in gradient and white, FREE in glowing gold at
+              the products in gradient and white, INCLUDED in glowing gold at
               poster size. One h1, read in order by a screen reader. */}
           <h1
             className="sale-rise mt-4 mb-3 font-manrope leading-[0.98] font-extrabold tracking-[-0.025em] text-white uppercase sm:mt-6 sm:mb-5"
@@ -277,8 +277,8 @@ function SaleSection({
                 {copy.headingJoin}
               </span>
             </span>
-            <span className="neon-gold -ml-[0.04em] inline-block pr-[0.06em] text-[clamp(84px,15.5vw,176px)] leading-[0.92]">
-              {copy.headingFree}
+            <span className="neon-gold -ml-[0.04em] inline-block pr-[0.06em] text-[clamp(50px,10.4vw,112px)] leading-[0.98]">
+              {copy.headingIncluded}
             </span>
             <span className="mt-1 block text-[clamp(15px,2.1vw,24px)] tracking-[0.16em] text-haze-pale">
               {allUnconditional ? copy.emphasisAll : copy.emphasis}
@@ -289,9 +289,9 @@ function SaleSection({
             className="sale-rise mx-auto max-w-[330px] text-[14px] leading-[1.5] text-pretty text-haze-light sm:max-w-none sm:text-[17px] sm:leading-[1.6] lg:mb-7"
             style={delay(180)}
           >
-            {/* The word "free" is lit wherever the sentence says it. */}
-            {body.split(/\b(free)\b/i).map((part, i) =>
-              /^free$/i.test(part) ? (
+            {/* The word "included" is lit wherever the sentence says it. */}
+            {body.split(/\b(included)\b/i).map((part, i) =>
+              /^included$/i.test(part) ? (
                 <strong key={i} className="neon-gold-text font-extrabold uppercase">
                   {part}
                 </strong>

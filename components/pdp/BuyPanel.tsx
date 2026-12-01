@@ -2,10 +2,10 @@
 
 /**
  * BuyPanel — the live product template's buy zone, plus its sticky
- * add-to-cart bar. Both share one state, so the dosage and quantity always
+ * add-to-cart bar. Both share one state, so the size and quantity always
  * match (the live page syncs its two forms with script).
  *
- *   Dosage   a white card of navy pills: the one size of a simple product, or
+ *   Size     a white card of navy pills: the one size of a simple product, or
  *            every size of a variable product. Variable products start with no
  *            size picked, as live: the price shows the range, the caption is
  *            empty and Add to cart is dimmed (pressing it shows WooCommerce's
@@ -275,7 +275,7 @@ export function BuyPanel({ product }: { product: BuyPanelProduct }) {
             id={labelId}
             className="mb-1.5 text-[11px] leading-normal font-bold tracking-[0.04em] text-[rgba(41,46,76,0.52)] uppercase"
           >
-            {productPage.dosageLabel}
+            {productPage.sizeLabel}
           </p>
           <div role="group" aria-labelledby={labelId} className="flex flex-wrap gap-2.5">
             {renderPills(false)}
@@ -332,7 +332,7 @@ export function BuyPanel({ product }: { product: BuyPanelProduct }) {
           {pills.length > 0 ? (
             <div
               role="group"
-              aria-label={productPage.dosageLabel}
+              aria-label={productPage.sizeLabel}
               className="flex flex-wrap gap-2.5 max-md:order-first"
             >
               {renderPills(true)}

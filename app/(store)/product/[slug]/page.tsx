@@ -9,7 +9,7 @@
  *   phones):
  *     left  — image slider with thumbnails + "Sale!" badge (Gallery), then
  *             the "Questions about …? Email us:" card
- *     right — card 1: stock pill, name, "Category:", then BuyPanel (dosage
+ *     right — card 1: stock pill, name, "Category:", then BuyPanel (size
  *             pills, price box, quantity + Add to cart, and the sticky
  *             add-to-cart bar); card 2: Description, Usage, FAQ and the
  *             disclaimer (ProductDetails)

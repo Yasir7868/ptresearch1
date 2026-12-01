@@ -19,6 +19,7 @@ import { cache } from "react";
 import type { CoaMap, Product, StoreApiProduct, VariationPrice } from "./types";
 import { getProduct, getProducts, getVariations, StoreApiError } from "./store-api";
 import { mapProduct } from "./mapper";
+import { applyLocalContent } from "./local-content";
 import { CATEGORIES, categoryForSlug } from "@/content/taxonomy";
 
 // ---------------------------------------------------------------------------
@@ -118,11 +119,13 @@ export const getCatalog = cache(async (): Promise<Product[]> => {
   const coaMap = loadCoaMap();
 
   const products = raw.map((p) =>
-    mapProduct(p, {
-      variationPrices,
-      coaMap,
-      category: categoryForSlug(p.slug),
-    })
+    applyLocalContent(
+      mapProduct(p, {
+        variationPrices,
+        coaMap,
+        category: categoryForSlug(p.slug),
+      })
+    )
   );
 
   products.sort(byCategoryThenName);
@@ -147,9 +150,11 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
       ? await fetchVariationPrices(raw.variations.map((v) => v.id))
       : {};
 
-  return mapProduct(raw, {
-    variationPrices,
-    coaMap: loadCoaMap(),
-    category: categoryForSlug(raw.slug),
-  });
+  return applyLocalContent(
+    mapProduct(raw, {
+      variationPrices,
+      coaMap: loadCoaMap(),
+      category: categoryForSlug(raw.slug),
+    })
+  );
 });

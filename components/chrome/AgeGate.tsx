@@ -3,8 +3,10 @@
 /**
  * AgeGate — the full-screen deep-green admittance card (DESIGN §7.0) carrying
  * the live site's age-gate popup copy verbatim: heading, terms line, the TWO
- * checkboxes (21+ age + research-use), the unlabeled role <select>, Accept /
- * Decline, and the closing disclaimer. The live gate says 21 while Terms §2 and
+ * checkboxes (21+ age + research-use), Accept / Decline, and the closing
+ * disclaimer. (The gate's old "Research type" select was optional and saved
+ * nowhere; the use type is now the required Business Type on the customer
+ * account and on every order — content/account.ts.) The live gate says 21 while Terms §2 and
  * Privacy §9 say 18 — the gate copy is kept as published.
  *
  * CRAWLER-SAFE BY DESIGN: this is a client component that renders ON TOP of
@@ -167,22 +169,6 @@ export function AgeGate() {
                   {ageGate.confirmUse}
                 </span>
               </label>
-            </div>
-
-            {/* Role select — verbatim options. Unlabeled on the live site; the
-                screen-reader name follows its live id ("researchType"). */}
-            <div className="mt-5">
-              <select
-                aria-label="Research type"
-                defaultValue={ageGate.roleOptions[0]}
-                className="h-10 w-full rounded-lg border border-hairline bg-surface px-3 text-[14px] text-ink"
-              >
-                {ageGate.roleOptions.map((role) => (
-                  <option key={role} value={role}>
-                    {role}
-                  </option>
-                ))}
-              </select>
             </div>
 
             <div className="mt-7 flex flex-col gap-2.5">

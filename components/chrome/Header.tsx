@@ -51,6 +51,7 @@ import {
   MenuIcon,
   SearchIcon,
   ShoppingCartIcon,
+  UserIcon,
 } from "lucide-react";
 import {
   Sheet,
@@ -82,6 +83,12 @@ const NAV_LINKS = [
 const TRACK_ORDER = {
   label: redesignChrome.trackOrder,
   href: "/track-order",
+} as const;
+
+/** Customer account: sign in / register, then details and order history. */
+const ACCOUNT = {
+  label: redesignChrome.account,
+  href: "/account",
 } as const;
 
 /** The logo lockup (roundel + wordmark), transparent PNG, 344x120. */
@@ -193,6 +200,13 @@ export function Header() {
           >
             {TRACK_ORDER.label}
           </Link>
+          <Link
+            href={ACCOUNT.href}
+            aria-label={ACCOUNT.label}
+            className="hidden size-11 shrink-0 items-center justify-center rounded-[10px] border border-rule text-navy transition-colors hover:border-cobalt lg:inline-flex"
+          >
+            <UserIcon aria-hidden="true" className="size-4" />
+          </Link>
           {/* Cart: a compact icon below lg (phones read the glyph fine and
               the row is tight), the design's "Cart n" button from lg. The
               count rides the icon as a badge and sits inline in the button;
@@ -257,6 +271,17 @@ export function Header() {
           </nav>
           <div aria-hidden="true" className="mx-10 my-3 h-px shrink-0 bg-rule" />
           <div className="flex flex-col px-5">
+            <Link
+              href={ACCOUNT.href}
+              className="flex min-h-[46px] items-center justify-between gap-3 text-[15px] font-semibold text-steel transition-colors hover:text-cobalt"
+              onClick={() => setMenuOpen(false)}
+            >
+              {ACCOUNT.label}
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-steel/60"
+              />
+            </Link>
             <Link
               href={TRACK_ORDER.href}
               className="flex min-h-[46px] items-center justify-between gap-3 text-[15px] font-semibold text-steel transition-colors hover:text-cobalt"

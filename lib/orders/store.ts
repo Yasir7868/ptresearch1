@@ -41,6 +41,18 @@ export interface OrderBuyer {
   notes?: string | undefined;
 }
 
+/**
+ * Who placed the order and what they attested to at checkout (processor
+ * requirements, 2026-12). Absent on orders taken before accounts existed.
+ */
+export interface OrderCompliance {
+  customerId: string;
+  businessType: string;
+  taxId?: string | undefined;
+  researchUseConfirmedAt: number;
+  termsAcceptedAt: number;
+}
+
 export interface OrderRecord {
   id: string;
   orderNumber: string;
@@ -49,6 +61,7 @@ export interface OrderRecord {
   paymentStatus: PaymentStatus;
   checkoutSessionId?: string | undefined;
   buyer: OrderBuyer;
+  compliance?: OrderCompliance | undefined;
   currency: string;
   currencyMinorUnit: number;
   subtotalMinor: number;
@@ -90,6 +103,7 @@ function nextOrderNumber(): string {
 
 export function createOrder(input: {
   buyer: OrderBuyer;
+  compliance: OrderCompliance;
   lines: PricedOrderLine[];
   totals: Totals;
 }): OrderRecord {
@@ -111,8 +125,10 @@ export function createOrder(input: {
            currency, currency_minor_unit,
            subtotal_minor, discount_minor, shipping_minor, total_minor,
            coupons, bulk_tier, bulk_units,
+           customer_id, business_type, tax_id,
+           research_use_confirmed_at, terms_accepted_at,
            created_at, updated_at
-         ) VALUES (?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?,?,?, ?,?, ?,?,?,?, ?,?,?, ?,?)`
+         ) VALUES (?,?,?,?,?, ?,?,?,?,?, ?,?,?,?,?,?,?, ?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?, ?,?)`
       )
       .run(
         id,
@@ -141,6 +157,11 @@ export function createOrder(input: {
         input.totals.appliedCoupons.join(",") || null,
         input.totals.bulkTier?.code ?? null,
         input.totals.bulkUnits,
+        input.compliance.customerId,
+        input.compliance.businessType,
+        input.compliance.taxId ?? null,
+        input.compliance.researchUseConfirmedAt,
+        input.compliance.termsAcceptedAt,
         now,
         now
       );
@@ -183,13 +204,20 @@ export function createOrder(input: {
  * place. A paid order is never touched — at that point the address is part of
  * what was agreed.
  */
-export function updateOrderBuyer(orderId: string, buyer: OrderBuyer): void {
+export function updateOrderBuyer(
+  orderId: string,
+  buyer: OrderBuyer,
+  compliance: OrderCompliance
+): void {
   db()
     .prepare(
       `UPDATE orders
           SET email = ?, first_name = ?, last_name = ?, phone = ?, company = ?,
               address_1 = ?, address_2 = ?, city = ?, state = ?, postcode = ?,
-              country = ?, notes = ?, updated_at = ?
+              country = ?, notes = ?,
+              business_type = ?, tax_id = ?,
+              research_use_confirmed_at = ?, terms_accepted_at = ?,
+              updated_at = ?
         WHERE id = ? AND payment_status != 'paid'`
     )
     .run(
@@ -205,6 +233,10 @@ export function updateOrderBuyer(orderId: string, buyer: OrderBuyer): void {
       buyer.postcode,
       buyer.country ?? "US",
       buyer.notes ?? null,
+      compliance.businessType,
+      compliance.taxId ?? null,
+      compliance.researchUseConfirmedAt,
+      compliance.termsAcceptedAt,
       Date.now(),
       orderId
     );
@@ -303,6 +335,15 @@ function hydrate(row: Record<string, unknown>): OrderRecord {
       country: String(row.country),
       notes: (row.notes as string | null) ?? undefined,
     },
+    compliance: row.customer_id
+      ? {
+          customerId: String(row.customer_id),
+          businessType: String(row.business_type ?? ""),
+          taxId: (row.tax_id as string | null) ?? undefined,
+          researchUseConfirmedAt: Number(row.research_use_confirmed_at ?? 0),
+          termsAcceptedAt: Number(row.terms_accepted_at ?? 0),
+        }
+      : undefined,
     currency: String(row.currency),
     currencyMinorUnit: Number(row.currency_minor_unit),
     subtotalMinor: Number(row.subtotal_minor),
@@ -355,6 +396,28 @@ export function getOrderBySession(sessionId: string): OrderRecord | null {
   const row = db()
     .prepare(`${SELECT} WHERE checkout_session_id = ?`)
     .get(sessionId) as Record<string, unknown> | undefined;
+  return row ? hydrate(row) : null;
+}
+
+/** A customer's own orders, newest first (the /account order history). */
+export function listOrdersForCustomer(customerId: string, limit = 50): OrderRecord[] {
+  const rows = db()
+    .prepare(`${SELECT} WHERE customer_id = ? ORDER BY created_at DESC LIMIT ?`)
+    .all(customerId, Math.min(Math.max(limit, 1), 200)) as Record<string, unknown>[];
+  return rows.map(hydrate);
+}
+
+/**
+ * The order-tracking lookup: an order number AND the email it was placed
+ * with. Both must match — the number alone is guessable (PT-1001, PT-1002…),
+ * so it never opens an order by itself.
+ */
+export function findOrderForTracking(orderNumber: string, email: string): OrderRecord | null {
+  const digits = orderNumber.trim().replace(/^#/, "").replace(/^pt[-\s]?/i, "");
+  if (!/^\d{1,12}$/.test(digits)) return null;
+  const row = db()
+    .prepare(`${SELECT} WHERE order_number = ? AND email = ? COLLATE NOCASE`)
+    .get(`PT-${digits}`, email.trim()) as Record<string, unknown> | undefined;
   return row ? hydrate(row) : null;
 }
 

@@ -24,7 +24,6 @@ const STATIC_ROUTES = [
   "/terms",
   "/privacy",
   "/shipping",
-  "/affiliates",
   "/track-order",
 ] as const;
 
