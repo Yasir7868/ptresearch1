@@ -398,6 +398,11 @@ or add an email provider before launch volume makes this a support burden.
   descriptions are one template sentence on every product; these replace it.
   The amount in each description is read from the catalog's sizes.
   **A new product needs an entry here**, or it shows the store's text.
+- **Changing a product photo** — replace it in WooCommerce; the site shows the
+  new one within the catalog cache window, served from the store. Then run
+  `npm run vials:sync` and commit, which copies it onto this site's hosting
+  (`content/vial-sources.json` records which store image each copy came
+  from). Check the label still reads "Research Use Only" first.
 - **Product images** — `public/product-vials/<productId>.webp`, also applied
   by `local-content.ts`. Product pages no longer depend on the WordPress host
   answering image requests. The gallery's second image is the product's own

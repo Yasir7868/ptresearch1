@@ -10,15 +10,19 @@
  *      (public/product-vials/<productId>.webp) rather than fetched from the
  *      WordPress host on every image request — the shared host answers
  *      sporadically, which left product pages with empty image frames. The
+ *      copy is used only while the store still points at the image it was
+ *      made from (content/vial-sources.json, written by `npm run vials:sync`):
+ *      replace a product's image in WooCommerce and the site shows the new
+ *      one, from the store, until the next sync brings it back here. The
  *      gallery's second image is the page-1 render of THE PRODUCT'S OWN purity
  *      certificate (content/coa-map.json + coa-thumbs.json), not whatever
  *      certificate image the store attached to the product: two products
  *      carried another product's certificate. A product with no certificate of
  *      its own shows the vial only.
  *
- * Adding a product in WooCommerce: drop its vial image in
- * public/product-vials/ as <productId>.webp (it falls back to the store's
- * image until then) and add its description to product-descriptions.ts.
+ * Adding a product in WooCommerce, or changing a product's image there: run
+ * `npm run vials:sync` and commit (the site uses the store's image until
+ * then). A new product also needs its description in product-descriptions.ts.
  */
 
 import "server-only";
@@ -31,6 +35,10 @@ import {
   productDescriptions,
 } from "@/content/product-descriptions";
 import { getCoaRecord } from "@/components/pdp/coa-data";
+import vialSources from "@/content/vial-sources.json";
+
+/** productId → the store image URL its self-hosted copy was made from. */
+const VIAL_SOURCES: Record<string, string | undefined> = vialSources;
 
 /** "10mg", "10mg and 20mg", "10mg, 20mg and 30mg". */
 function listSizes(sizes: string[]): string {
@@ -95,8 +103,13 @@ function withImages(product: Product): Product {
   const storeVial = product.images[0];
   const local = localVial(product.productId);
 
+  // The copy is current when the store still points at the image it was made
+  // from. A product with no record predates the sync and keeps its copy.
+  const recorded = VIAL_SOURCES[String(product.productId)];
+  const localIsCurrent = !storeVial || recorded === undefined || recorded === storeVial.src;
+
   const images: ProductImage[] = [];
-  if (local) {
+  if (local && localIsCurrent) {
     images.push({ src: local, alt: storeVial?.alt || product.displayName });
   } else if (storeVial) {
     images.push(storeVial);
