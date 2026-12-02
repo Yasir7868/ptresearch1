@@ -59,10 +59,9 @@ export const metadata: Metadata = {
 // content/taxonomy.ts slugs). Best sellers shows the first four of these
 // that have a published certificate — the section promises "batch COA".
 const FEATURED_SLUGS = [
-  "glow-blend-premium-research-peptides", // Glow Blend
-  "klow-blend-premium-research-compound-lab-grade", // Klow Blend
+  "bpc-157-tb-500-ghk-cu-blend-premium-research-peptides", // Glow Blend
+  "kpv-bpc-157-tb-500-ghk-cu-blend-premium-research-compound", // Klow Blend
   "dsip-premium-research-peptide-lab-grade-peptide", // DSIP
-  "vip-premium-research-peptide-lab-grade-peptide", // VIP
   "semax-premium-research-peptide-lab-grade-peptide", // Semax
   "tr-2", // GLP2-TZ
   "rt", // GLP3-RT

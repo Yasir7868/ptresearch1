@@ -123,7 +123,7 @@ export const getCatalog = cache(async (): Promise<Product[]> => {
       mapProduct(p, {
         variationPrices,
         coaMap,
-        category: categoryForSlug(p.slug),
+        category: categoryForSlug(p.slug, p.id),
       })
     )
   );
@@ -154,7 +154,7 @@ export const getProductBySlug = cache(async (slug: string): Promise<Product | nu
     mapProduct(raw, {
       variationPrices,
       coaMap: loadCoaMap(),
-      category: categoryForSlug(raw.slug),
+      category: categoryForSlug(raw.slug, raw.id),
     })
   );
 });

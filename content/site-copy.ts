@@ -277,7 +277,7 @@ export const redesignHome = {
     save: (percent: number) => `SAVE ${percent}%`,
     /** Corner badge by product slug (otherwise SAVE n% on a deep discount). */
     badges: {
-      'glow-blend-premium-research-peptides': 'BEST SELLER',
+      'bpc-157-tb-500-ghk-cu-blend-premium-research-peptides': 'BEST SELLER',
       rt: 'POPULAR',
     } as Record<string, string>,
     /**
@@ -285,8 +285,8 @@ export const redesignHome = {
      * components from their live name, e.g. "Glow Blend (BPC-157 …)".
      */
     subtitles: {
-      'glow-blend-premium-research-peptides': 'BPC-157 · TB-500 · GHK-Cu',
-      'klow-blend-premium-research-compound-lab-grade': 'KPV · BPC-157 · TB-500 · GHK-Cu',
+      'bpc-157-tb-500-ghk-cu-blend-premium-research-peptides': 'BPC-157 · TB-500 · GHK-Cu',
+      'kpv-bpc-157-tb-500-ghk-cu-blend-premium-research-compound': 'KPV · BPC-157 · TB-500 · GHK-Cu',
       'dsip-premium-research-peptide-lab-grade-peptide': 'Delta sleep-inducing peptide',
       'vip-premium-research-peptide-lab-grade-peptide': 'Vasoactive intestinal peptide',
       'semax-premium-research-peptide-lab-grade-peptide': 'Nootropic heptapeptide',

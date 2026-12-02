@@ -116,10 +116,15 @@ interface Assignment {
 }
 
 /**
- * Every one of the 21 live product slugs is mapped here. Re-verified against
- * the live Store API on 2026-07-21 (7 discontinued products removed:
- * Sermorelin, Epitalon, Follistatin, IGF-1, IGF-DES, AOD-9604, SLU-PP-332).
+ * Every live product slug is mapped here. Re-verified against the live Store
+ * API on 2026-12-02: the store had re-slugged GLP1-SM (prim-sg), MOTS-C
+ * (prim-mc) and the two four- and three-compound blends, which silently
+ * dropped them out of their categories; 5-Amino-1MQ was added and VIP removed.
  * Comments note the human-readable product.
+ *
+ * Slugs are editable in WooCommerce, so PRODUCT_CATEGORY_BY_ID below carries
+ * the same assignment keyed by the product id, which never changes: a
+ * re-slugged product keeps its category.
  */
 export const PRODUCT_CATEGORY_MAP: Record<string, Assignment> = {
   // --- Tissue Regeneration Research ---
@@ -129,13 +134,13 @@ export const PRODUCT_CATEGORY_MAP: Record<string, Assignment> = {
     primary: "tissue-regeneration-research",
     secondary: ["melanocortin-dermal-research"],
   }, // GHK-Cu
-  "vip-premium-research-peptide-lab-grade-peptide": { primary: "tissue-regeneration-research" }, // VIP
 
   // --- Metabolic Research ---
-  "sema-glp-1-analog-research-grade-premium-research-peptide": { primary: "metabolic-research" }, // GLP1-SM
+  "prim-sg": { primary: "metabolic-research" }, // GLP1-SM
   "tr-2": { primary: "metabolic-research" }, // GLP2-TZ
   "rt": { primary: "metabolic-research" }, // GLP3-RT
-  "mots-c-premium-research-peptide-lab-grade-peptide": { primary: "metabolic-research" }, // MOTS-C
+  "prim-mc": { primary: "metabolic-research" }, // MOTS-C
+  "5-amino-1mq": { primary: "metabolic-research" }, // 5-Amino-1MQ
 
   // --- Endocrine Research ---
   "tesamorelin-premium-research-peptides": { primary: "endocrine-research" }, // Tesamorelin
@@ -160,12 +165,41 @@ export const PRODUCT_CATEGORY_MAP: Record<string, Assignment> = {
   "melanotan-1-premium-research-peptide-lab-grade-peptide": { primary: "melanocortin-dermal-research" }, // Melanotan II
 
   // --- Multi-Peptide Research Blends ---
-  "glow-blend-premium-research-peptides": { primary: "research-blends" }, // Glow Blend (BPC-157/TB-500/GHK-Cu)
-  "klow-blend-premium-research-compound-lab-grade": { primary: "research-blends" }, // Klow Blend (KPV/BPC-157/TB-500/GHK-Cu)
+  "bpc-157-tb-500-ghk-cu-blend-premium-research-peptides": { primary: "research-blends" }, // Glow Blend (BPC-157/TB-500/GHK-Cu)
+  "kpv-bpc-157-tb-500-ghk-cu-blend-premium-research-compound": { primary: "research-blends" }, // Klow Blend (KPV/BPC-157/TB-500/GHK-Cu)
   "bpc-157-tb-500-premium-research-peptide-set-lab-grade": { primary: "research-blends" }, // BPC-157 + TB-500 Combo
 
   // --- Laboratory Supplies ---
   "bacteriostatic-water-usp-grade": { primary: "lab-supplies" }, // Bacteriostatic Water (USP Grade)
+};
+
+/**
+ * Product id -> its key in PRODUCT_CATEGORY_MAP. The fallback when a slug is
+ * not found, so editing a slug in WooCommerce cannot drop a product out of
+ * its category. Ids verified against the live Store API on 2026-12-02.
+ */
+export const PRODUCT_CATEGORY_BY_ID: Record<number, string> = {
+  654: "bpc-157-premium-research-peptide-lab-grade-peptide",
+  655: "tb-500-premium-research-peptide",
+  656: "ghk-cu-premium-research-peptide",
+  1022: "prim-sg",
+  638: "tr-2",
+  630: "rt",
+  644: "prim-mc",
+  6451: "5-amino-1mq",
+  3323: "tesamorelin-premium-research-peptides",
+  652: "ipamorelin-premium-research-peptide-lab-grade",
+  651: "cjc-ipamorelin-blend-premium-peptide-set-lab-grade-peptides",
+  642: "semax-premium-research-peptide-lab-grade-peptide",
+  643: "mots-c-premium-research-lab-grade-peptide-for-research",
+  647: "dsip-premium-research-peptide-lab-grade-peptide",
+  648: "nad-premium-research-compound-lab-grade",
+  659: "glutathione-premium-research-peptide-lab-grade",
+  629: "melanotan-1-premium-research-peptide-lab-grade-peptide",
+  1849: "bpc-157-tb-500-ghk-cu-blend-premium-research-peptides",
+  658: "kpv-bpc-157-tb-500-ghk-cu-blend-premium-research-compound",
+  653: "bpc-157-tb-500-premium-research-peptide-set-lab-grade",
+  662: "bacteriostatic-water-usp-grade",
 };
 
 // ---------------------------------------------------------------------------
@@ -187,11 +221,17 @@ export interface CategoryAssignment {
 }
 
 /**
- * Resolve a product SLUG to its category assignment. Unmapped slugs fall back
- * to the ALL_COMPOUNDS bucket and emit a console.warn (loud drift signal).
+ * Resolve a product SLUG to its category assignment; a slug that is not
+ * mapped is looked up by product id when one is given. Products mapped by
+ * neither fall back to the ALL_COMPOUNDS bucket and emit a console.warn (loud
+ * drift signal).
  */
-export function categoryForSlug(slug: string): CategoryAssignment {
-  const assignment = PRODUCT_CATEGORY_MAP[slug];
+export function categoryForSlug(slug: string, productId?: number): CategoryAssignment {
+  const assignment =
+    PRODUCT_CATEGORY_MAP[slug] ??
+    (productId !== undefined
+      ? PRODUCT_CATEGORY_MAP[PRODUCT_CATEGORY_BY_ID[productId] ?? ""]
+      : undefined);
 
   if (!assignment) {
     console.warn(
