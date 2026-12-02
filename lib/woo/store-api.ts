@@ -6,8 +6,12 @@
  * imported into a client component (they carry no secrets, but the caching
  * semantics and error handling assume a server runtime).
  *
- * Caching (Next 16): the catalog is stable, so reads opt into the Data Cache
- * with a 24h revalidate and tag-based invalidation. Failures are NEVER cached —
+ * Caching (Next 16): reads opt into the Data Cache with a 5-minute revalidate
+ * and tag-based invalidation. The window is short because the store is edited
+ * directly in WooCommerce and no webhook is configured to announce a change:
+ * an edit there reaches the site within about five minutes. It is
+ * stale-while-revalidate, so a visitor never waits on the store and a failed
+ * refresh keeps the last good copy. Failures are NEVER cached —
  * a non-2xx response throws a typed StoreApiError before any value is returned.
  *
  * Retries: the store runs on shared hosting and returns sporadic 5xx/429 under
@@ -27,8 +31,8 @@ const WP_ORIGIN = (process.env.WP_ORIGIN || "https://desired-mediumaquamarine-os
 
 const STORE_API_BASE = `${WP_ORIGIN}/wp-json/wc/store/v1`;
 
-/** One day, in seconds — the catalog revalidation window. */
-const CATALOG_REVALIDATE_SECONDS = 86_400;
+/** Five minutes, in seconds — the catalog revalidation window. */
+const CATALOG_REVALIDATE_SECONDS = 300;
 
 /** Typed error for any Store API failure. Message is UI-safe. */
 export class StoreApiError extends Error {
@@ -131,7 +135,7 @@ function isNumericId(idOrSlug: string | number): boolean {
 
 /**
  * All catalog products (per_page=100; the store has a few dozen). Cached under the
- * "catalog" tag with a 24h revalidate.
+ * "catalog" tag with a 5-minute revalidate.
  */
 export async function getProducts(): Promise<StoreApiProduct[]> {
   const url = `${STORE_API_BASE}/products?per_page=100`;
