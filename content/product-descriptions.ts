@@ -88,7 +88,7 @@ export const productDescriptions: Record<number, ProductDescription> = {
     research:
       "It is used in laboratory studies of incretin receptor binding, dual-agonist signaling and receptor selectivity.",
   },
-  // PTR-3
+  // GLP3-RT
   630: {
     what: "{name} is a synthetic peptide that acts as a triple agonist of the glucose-dependent insulinotropic polypeptide (GIP), glucagon-like peptide-1 (GLP-1) and glucagon receptors.",
     research:

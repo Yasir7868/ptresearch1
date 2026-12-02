@@ -30,7 +30,7 @@ export interface CoaListEntry {
 }
 
 export const coaList: CoaListEntry[] = [
-  { name: "PTR-3", productId: 630, endotoxinUrl: "/coas/PTR-4311595-GLP3-RT-Endotoxin.pdf" },
+  { name: "GLP3-RT", productId: 630, endotoxinUrl: "/coas/PTR-4311595-GLP3-RT-Endotoxin.pdf" },
   { name: "GLP1-SM", productId: 1022, endotoxinUrl: "/coas/PTR-4193082-GLP1-SM-Endotoxin.pdf" },
   { name: "GLP2-TZ", productId: 638, endotoxinUrl: "/coas/PTR-2715732-GLP2-TZ-Endotoxin.pdf" },
   { name: "BPC-157", productId: 654, endotoxinUrl: "/coas/PTR-3664990-BPC-157-Endotoxin.pdf" },

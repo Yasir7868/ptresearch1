@@ -40,11 +40,13 @@ import type {
  * coding rule. Ids verified against the live Store API on 2026-07-14.
  *   1022 = the "Sema …" GLP-1 analog  -> GLP1-SM
  *    638 = live name "GLP-2-TZ"       -> GLP2-TZ (drop the hyphen)
- * (id 630 = "GLP3-RT" needs no override — it is already correct.)
+ *    630 = live name "GLP-3" (renamed in the store 2026-12) -> GLP3-RT, the
+ *          name on its vial label and certificates
  */
 export const DISPLAY_NAME_OVERRIDES: Record<number, string> = {
   1022: "GLP1-SM",
   638: "GLP2-TZ",
+  630: "GLP3-RT",
 };
 
 /**
