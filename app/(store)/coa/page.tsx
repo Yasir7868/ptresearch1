@@ -48,6 +48,7 @@ export default async function CoaPage() {
       batch: cert?.label,
       image: p?.images[0]?.src ?? row.image,
       purityUrl,
+      purityParts: row.purityParts,
       endotoxinUrl: row.endotoxinUrl,
       product: p
         ? {

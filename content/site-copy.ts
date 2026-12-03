@@ -523,6 +523,7 @@ export const coaPage = {
   endotoxinCertificate: 'Endotoxin Certificate',
   openPdf: 'Open PDF in New Tab',
   selectedDocumentLabel: 'Selected Document',
+  compoundsLabel: 'Compounds in this blend',
   sizeLabel: 'Size',
   priceLabel: 'Price',
   addToCart: 'Add to Cart',

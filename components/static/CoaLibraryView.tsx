@@ -51,6 +51,11 @@ export interface CoaItem {
   batch?: string;
   image?: string;
   purityUrl: string;
+  /**
+   * A blend whose purity PDF reports each compound on its own pages: the
+   * compounds and the page each report starts on. The panel shows one tab each.
+   */
+  purityParts?: { name: string; page: number }[];
   /** Absent → the row shows only the Purity button, as live. */
   endotoxinUrl?: string;
   /** Absent when the store no longer sells the product. */
@@ -146,6 +151,11 @@ function CertificateModal({
   const needsSize = sizes.length > 0 && !selected;
 
   const pdfUrl = (doc === "endotoxin" && item.endotoxinUrl) || item.purityUrl;
+  // A blend's purity PDF has one report per compound; a tab jumps to each.
+  const parts = (doc === "purity" && item.purityParts) || [];
+  const [partIndex, setPartIndex] = useState(0);
+  const part = parts[partIndex];
+  const pageHash = part ? `page=${part.page}&` : "";
   const docTitle =
     doc === "purity" ? coaPage.purityCertificate : coaPage.endotoxinCertificate;
   const docName = doc === "purity" ? coaPage.purityButton : coaPage.endotoxinButton;
@@ -211,9 +221,11 @@ function CertificateModal({
           >
             {/* Left: the certificate */}
             <div className="relative h-full min-w-0 bg-[#eef1f6]">
+              {/* Keyed by page: a viewer does not follow a hash-only change. */}
               <iframe
-                src={`${pdfUrl}#view=FitH&zoom=page-width`}
-                title={`${item.name} — ${docTitle}`}
+                key={part?.page ?? 0}
+                src={`${pdfUrl}#${pageHash}view=FitH&zoom=page-width`}
+                title={`${item.name} — ${docTitle}${part ? ` — ${part.name}` : ""}`}
                 className="size-full border-0 bg-[#eef1f6]"
               />
             </div>
@@ -243,6 +255,35 @@ function CertificateModal({
                   &times;
                 </DialogPrimitive.Close>
               </div>
+
+              {parts.length > 1 ? (
+                <div className={cardClass}>
+                  <div className="mb-3 text-[11px] font-bold tracking-[0.8px] text-[#8a8f98] uppercase">
+                    {coaPage.compoundsLabel}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {parts.map((p, i) => {
+                      const active = i === partIndex;
+                      return (
+                        <button
+                          key={p.name}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setPartIndex(i)}
+                          className={cn(
+                            "cursor-pointer rounded-full px-[18px] py-2.5 text-[13px] leading-normal font-bold text-white transition-[background-color,box-shadow] duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#24335d]",
+                            active
+                              ? "bg-[#24335d] shadow-[0_0_0_3px_rgba(36,51,93,0.25)]"
+                              : "bg-[#182443] hover:bg-[#24335d]"
+                          )}
+                        >
+                          {p.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
 
               {sizes.length > 0 ? (
                 <div className={cardClass}>
@@ -300,7 +341,7 @@ function CertificateModal({
                   </button>
                 ) : null}
                 <a
-                  href={pdfUrl}
+                  href={part ? `${pdfUrl}#page=${part.page}` : pdfUrl}
                   target="_blank"
                   rel="noopener"
                   className={cn(
@@ -316,7 +357,9 @@ function CertificateModal({
                 <div className="mb-2.5 text-[13px] text-[#8a8f98]">
                   {coaPage.selectedDocumentLabel}
                 </div>
-                <div className="text-base font-bold text-[#1f2937]">{docName}</div>
+                <div className="text-base font-bold text-[#1f2937]">
+                  {part ? `${docName} — ${part.name}` : docName}
+                </div>
               </div>
 
               <div className="flex-1" />

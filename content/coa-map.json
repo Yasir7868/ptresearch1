@@ -29,6 +29,12 @@
     "label": "PTR-8408241-P",
     "productId": 655
   },
+  "bpc-157-tb-500-premium-research-peptide-set-lab-grade": {
+    "coaUrl": "/coas/BPC-157-TB-500-Purity.pdf",
+    "purity": "99.15%",
+    "label": "PTR-3250919",
+    "productId": 653
+  },
   "ipamorelin-premium-research-peptide-lab-grade": {
     "coaUrl": "/coas/PTR-2146000-P-Ipamorelin-purity.pdf",
     "purity": "99.38%",
@@ -118,6 +124,7 @@
       "Melanotan slug is misnamed: store slug 'melanotan-1-premium-research-peptide-lab-grade-peptide' (id 629) sells the product 'Melanotan II' (MT-2). The paired cert (PTR-3295184-P, compound 'Melanotan 2 (MT-2)') matches the product NAME, not the 'melanotan-1' slug. Pairing verified by product name.",
       "Two live slugs both begin 'mots-c-...': id 644 is the real MOTS-C (cert PTR-1960660-P); id 643 is Selank (cert PTR-4692745-P). Do not swap them.",
       "Blend purity convention: CJC-IPAMORELIN (651) cert PTR-6465415-P components Ipamorelin 99.21% / CJC-1295 no DAC 99.28% -> recorded 99.21%. GLOW (1849) cert PTR-6055127-P components BPC-157 99.31% / TB-500 99.27% / GHK-Cu 99.56% -> recorded 99.27%. KLOW (658) cert PTR-2431473-P components BPC-157 99.25% / TB-500 99.16% / GHK-Cu 99.56% / KPV 99.21% -> recorded 99.16%.",
+      "BPC-157 + TB-500 Combo (653) is not in the official 2026-07 set. Its record (added 2026-12-03, processor review: the product page must show the same certificate the /coa page links) is the blend's own earlier certificate, lot PTR-3250919 (analysis 03/06/2026), components BPC-157 99.23% / TB-500 99.15% -> recorded 99.15%. The filename carries no PTR token, so the product page shows no batch reference. Replace it when the client supplies a current blend certificate.",
       "KPV has no standalone product; it is a component of the KLOW blend. Its standalone certificate (PTR-5154196-P, 99.23%) is hosted on the klow entry as componentCoaUrl (additive field; UI may ignore it for now)."
     ]
   },
@@ -126,11 +133,6 @@
       "name": "VIP \u2013 Premium Research Peptide",
       "id": 646,
       "reason": "no purity certificate in the official updated set"
-    },
-    "bpc-157-tb-500-premium-research-peptide-set-lab-grade": {
-      "name": "BPC-157 + TB-500 Combo \u2013 Premium Research Peptide Set",
-      "id": 653,
-      "reason": "no standalone combo purity certificate in the official updated set (the individual BPC-157 and TB-500 certs are published separately)"
     },
     "bacteriostatic-water-usp-grade": {
       "name": "Bacteriostatic Water (USP Grade)",

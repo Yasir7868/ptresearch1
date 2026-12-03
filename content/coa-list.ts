@@ -9,6 +9,10 @@
  *   `purityUrl` is given (rows the official set does not cover).
  * - A row without `endotoxinUrl` shows only the Purity button, as live.
  * - `image` is only needed for a row the catalog does not sell.
+ * - `purityParts` names the compounds of a blend whose purity PDF carries one
+ *   report per compound, with the PDF page each report starts on. The panel
+ *   then offers one tab per compound, so every component is in view, not just
+ *   the one on page 1. Check the page numbers against the PDF itself.
  *
  * Every PDF is self-hosted under /coas/ (GLP files renamed to coded form).
  * A button must open that product's own report, so a row links an endotoxin
@@ -27,6 +31,14 @@ export interface CoaListEntry {
   purityUrl?: string;
   endotoxinUrl?: string;
   image?: string;
+  purityParts?: CoaPart[];
+}
+
+export interface CoaPart {
+  /** Compound name as printed on the certificate. */
+  name: string;
+  /** 1-based page of the purity PDF where this compound's report starts. */
+  page: number;
 }
 
 export const coaList: CoaListEntry[] = [
@@ -36,10 +48,16 @@ export const coaList: CoaListEntry[] = [
   { name: "BPC-157", productId: 654, endotoxinUrl: "/coas/PTR-3664990-BPC-157-Endotoxin.pdf" },
   { name: "TB-500", productId: 655, endotoxinUrl: "/coas/PTR-4131262-TB-500-Endotoxin.pdf" },
   {
-    // Not in the official 2026-07 set; the live page links this older cert.
+    // Not in the official 2026-07 set; the live page links this older cert,
+    // and coa-map.json carries the same file for the product and Bulk pages.
     name: "BPC-157 + TB-500 Combo",
     productId: 653,
     purityUrl: "/coas/BPC-157-TB-500-Purity.pdf",
+    // A blend: the certificate reports each compound on its own pages.
+    purityParts: [
+      { name: "BPC-157", page: 1 },
+      { name: "TB-500", page: 3 },
+    ],
     endotoxinUrl: "/coas/PTR-3250919-BPC-157-TB-500-Endotoxin.pdf",
   },
   { name: "Ipamorelin", productId: 652, endotoxinUrl: "/coas/PTR-6410665-Ipamorelin-Endotoxin.pdf" },
