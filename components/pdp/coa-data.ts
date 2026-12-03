@@ -36,9 +36,15 @@ export interface PdpCoaRecord {
   batchRef?: string;
   /** Local page-1 render of the purity certificate (content/coa-thumbs.json), when available. */
   thumb?: string;
+  /**
+   * A blend's certificate reports each compound on its own page: renders of
+   * the pages after page 1, named by compound (`componentThumbs` in the map).
+   */
+  componentThumbs?: { name: string; src: string }[];
 }
 
 interface RawCoaRecord {
+  componentThumbs?: { name: string; src: string }[];
   coaUrl?: string;
   purity?: string;
   label?: string;
@@ -66,6 +72,7 @@ for (const [key, value] of Object.entries(coaMapRaw as Record<string, unknown>))
     ...(rec.endotoxinUrl ? { endotoxinUrl: rec.endotoxinUrl } : {}),
     ...(batchRef ? { batchRef } : {}),
     ...(thumb ? { thumb } : {}),
+    ...(rec.componentThumbs?.length ? { componentThumbs: rec.componentThumbs } : {}),
   });
 }
 

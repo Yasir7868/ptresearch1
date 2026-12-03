@@ -18,7 +18,9 @@
  *      certificate (content/coa-map.json + coa-thumbs.json), not whatever
  *      certificate image the store attached to the product: two products
  *      carried another product's certificate. A product with no certificate of
- *      its own shows the vial only.
+ *      its own shows the vial only. A blend whose record lists
+ *      `componentThumbs` also shows the certificate's page for each further
+ *      compound.
  *
  * Adding a product in WooCommerce, or changing a product's image there: run
  * `npm run vials:sync` and commit (the site uses the store's image until
@@ -121,6 +123,13 @@ function withImages(product: Product): Product {
       src: coa.thumb,
       alt: `${product.displayName} purity certificate${coa.batchRef ? `, lot ${coa.batchRef}` : ""}`,
     });
+    // A blend: the certificate's page for each further compound follows.
+    for (const part of coa.componentThumbs ?? []) {
+      images.push({
+        src: part.src,
+        alt: `${product.displayName} purity certificate, ${part.name}`,
+      });
+    }
   }
 
   return { ...product, images };

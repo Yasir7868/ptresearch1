@@ -33,6 +33,12 @@
     "coaUrl": "/coas/BPC-157-TB-500-Purity.pdf",
     "purity": "99.15%",
     "label": "PTR-3250919",
+    "componentThumbs": [
+      {
+        "name": "TB-500",
+        "src": "/coa-thumbs/bpc-157-tb-500-combo-tb-500.webp"
+      }
+    ],
     "productId": 653
   },
   "ipamorelin-premium-research-peptide-lab-grade": {
