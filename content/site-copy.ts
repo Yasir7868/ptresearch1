@@ -6,7 +6,7 @@
 // - Wording, spelling, capitalization and punctuation are exactly as rendered live,
 //   including the live site's own typos and contradictions (LIVE COPY NOTES below).
 //   Correct them here only together with the live site.
-// - Emoji the live site uses (stat icons, the cart's "FREE GIFT" badge) are dropped:
+// - Emoji the live site uses (stat icons) are dropped:
 //   PRODUCT.md bans emoji.
 // - Elements the live site hides on every device (the "Buy One Get One 50% Off" banner,
 //   the reviews widget) are not copy and are not carried over.
@@ -16,7 +16,6 @@
 //   compliance lines live in content/compliance.ts.
 //
 // LIVE COPY NOTES (as published on 2026-09-17):
-// - Header nav spells the gift card link "Digtal Gift Card".
 // - Footer tagline and the catalog meta description say "At Prime research"; the
 //   homepage FAQ says "Primetime research"; Terms §1 says "Primetime research website".
 // - FAQ page: "Who can purchase from Primetime Peptides?" / "This product is only
@@ -25,7 +24,8 @@
 //   old domain primetimepeptides.com.
 // - Terms §8 sends damaged-shipment reports to support@ptresearch.shop; everything else
 //   uses contact@primetimeresearch.info.
-// - The age gate requires 21+; Terms §2 and Privacy §9 say 18.
+// - The live age gate said 21+ while Terms §2 and Privacy §9 say 18. The gate here
+//   says 18 (processor review 2026-12: one age across the site).
 // - The homepage says "2-Day Shipping"; the FAQ says 2-4 business days.
 // - The homepage shows both "21+ States Covered" and "50+ States".
 
@@ -56,7 +56,6 @@ export interface LinkedSentence { before: string; link: string; after: string; }
 export const headerNav = {
   home: 'Home',
   catalog: 'Catalog',
-  giftCard: 'Digtal Gift Card',
   coa: 'COA',
   contact: 'Contact Us',
   trackOrder: 'Track Your Order',
@@ -90,13 +89,15 @@ export const contactInfo = {
 };
 
 // ── Age gate (live homepage popup) ──────────────────────────────────────────
+// The age is 18, the same as Terms §2, Privacy §9 and the Research Use
+// Confirmation (processor review 2026-12) — change all of them together.
 // Its disclaimer line is compliance.ageGateDisclaimer. The gate is a
 // click-through; the account, Business Type and Research Use Confirmation
 // that an order requires live in content/account.ts and content/compliance.ts.
 export const ageGate = {
-  heading: 'TO ENTER THIS WEBSITE YOU MUST BE OVER 21 YEARS OLD',
+  heading: 'TO ENTER THIS WEBSITE YOU MUST BE 18 YEARS OF AGE OR OLDER',
   subtext: 'By entering this site, you are accepting our Terms and Conditions',
-  confirmAge: 'I am 21 years of age or older.',
+  confirmAge: 'I am 18 years of age or older.',
   confirmUse: 'I understand these products are for research use only and are not for human or animal consumption.',
   acceptLabel: 'Accept',
   declineLabel: 'Decline',
@@ -105,7 +106,7 @@ export const ageGate = {
 // Live /access-denied/ page (where Decline leads on the live site).
 export const accessDenied = {
   heading: 'Access Denied',
-  body: '– YOU MUST BE OVER 21 TO PREVIEW OUR WEBSITE –',
+  body: '– YOU MUST BE 18 OR OLDER TO PREVIEW OUR WEBSITE –',
 };
 
 // ── Homepage, in live order ─────────────────────────────────────────────────
@@ -203,13 +204,8 @@ export const homepageFaq = {
 // Lines the design states that the live site's own policies contradict were
 // replaced with live wording; each is noted inline.
 export const redesignChrome = {
-  // The design's "Gift Card" item, in the live header's position (after
-  // Catalog). Live spells it "Digtal Gift Card" (giftCardCopy.navLabel); the
-  // redesign nav uses its own shorter labels throughout, as it does for
-  // "COA / Lab Results" and "Contact".
   nav: {
     catalog: 'Catalog',
-    giftCard: 'Gift Card',
     coa: 'COA / Lab Results',
     faq: 'FAQ',
     contact: 'Contact',
@@ -327,54 +323,6 @@ export const redesignHome = {
     purityLabel: 'measured purity · HPLC',
     lotPrefix: 'Lot',
     open: 'Open certificate',
-  },
-  /**
-   * Black Friday sale hero (owner request 2026-11-30): a Klow Blend and a
-   * Bacteriostatic Water included with the order (worded "included", never
-   * "free": processor requirement, 2026-12). While `enabled`, the homepage opens on
-   * components/landing/HeroSale.tsx and the research bar names the sale; set
-   * it to false and both return to the standing film hero and bar, untouched.
-   *
-   * WHAT EACH GIFT TAKES IS NOT TYPED HERE. The bottles read their condition
-   * ("With every order" / "On orders $250+"), size, photo and list price from
-   * the gift rule (brandConfig.promos.freeGifts) and the catalog, so the hero
-   * can never promise something the cart does not do. `emphasisAll` is used
-   * only when every gift has no threshold.
-   */
-  heroPromo: {
-    enabled: true,
-    // Keyed by WooCommerce product id, not slug: the store renamed the Klow
-    // listing to "KPV / BPC-157 / TB-500 / GHK-Cu Blend" and its slug moved
-    // with it. `name` is the offer's wording; `note` sits under it.
-    gifts: [
-      { productId: 658, name: 'Klow Blend', note: 'KPV · BPC-157 · TB-500 · GHK-Cu' },
-      { productId: 662, name: 'Bacteriostatic Water', note: 'USP Grade' },
-    ] as { productId: number; name: string; note?: string }[],
-    chips: ['Black Friday Sale', 'Gifts included', 'No code needed'],
-    // The headline, in the three voices the neon type sets it in: the two
-    // products (gradient, then white), the big gold word, the closing line.
-    // Read together: "Klow Blend + BAC Water — INCLUDED — with your order."
-    headingLead: 'Klow Blend',
-    headingJoin: '+ BAC Water',
-    headingIncluded: 'Included',
-    emphasis: 'with your order',
-    emphasisAll: 'with every order',
-    /** One sentence per gift, then the tail. */
-    /** Used instead when every gift is unconditional: "A and B are included…". */
-    bodyAll: (names: string) => `${names} are included with every order.`,
-    bodyEvery: (name: string) => `${name} is included with every order.`,
-    bodyOver: (name: string, amount: string) =>
-      `${name} is included when your order reaches ${amount}.`,
-    bodyTail: 'Added to your cart automatically. For research use only.',
-    conditionEvery: 'With every order',
-    conditionOver: (amount: string) => `On orders ${amount}+`,
-    cta: 'Shop the sale',
-    perks: ['Added to your cart automatically', 'No code needed'],
-    includedTag: 'INCLUDED',
-    included: 'Included',
-    /** Homepage research bar: the full line (xl+) and the short one. */
-    bar: 'Black Friday Sale: Klow Blend + BAC Water included with every order',
-    barShort: 'Black Friday Sale',
   },
   /** Best-seller size line: "70mg · 99.27% purity". */
   cardPurity: (purity: string) => `${purity} purity`,
@@ -579,35 +527,6 @@ export const sideCartCopy = {
   checkout: 'Checkout',
 };
 
-// ── Included gifts (cart drawer, /cart, /checkout, stored order) ────────────
-// Worded "included", never "free" (processor requirement, 2026-12).
-// No live counterpart to harvest: the live store's gift plugin prints its own
-// labels. The rules are brandConfig.promos.freeGifts; the arithmetic lib/gifts.ts.
-export const giftCopy = {
-  heading: 'Included with this order',
-  tag: 'INCLUDED',
-  included: 'Included',
-  /** "Add $12.00 more and a Klow Blend is included." */
-  next: (amount: string, name: string) => `Add ${amount} more and a ${name} is included.`,
-  /**
-   * The savings bar pinned to the bottom of the screen once a gift is in the
-   * cart (components/cart/SavingsBar.tsx). The amount is the gifts' list
-   * prices plus any discount the cart has earned.
-   */
-  bar: {
-    count: (n: number) => `+${n}`,
-    countLabel: 'Gifts',
-    title: (n: number) =>
-      `${n} ${n === 1 ? 'gift' : 'gifts'} included in your cart`,
-    savings: (amount: string) => `${amount} in savings`,
-    open: 'View cart',
-    dismiss: 'Hide savings bar',
-  },
-  /** Stored on the order line, so the receipt and the packer both see why. */
-  metaLabel: 'Gift',
-  metaValue: 'Included with this order',
-};
-
 // ── Cart page (/cart/) ──────────────────────────────────────────────────────
 export const cartPage = {
   title: 'Cart',
@@ -681,7 +600,6 @@ export const checkoutPage = {
   subtotal: 'Subtotal',
   shipping: 'Shipping',
   total: 'Total',
-  giftCardPrompt: 'Redeem a gift card?',
   // 2026-12 (payment processor requirements): an account is required to
   // order, the order carries a business type, an optional EIN / Tax ID and a
   // required research-use confirmation (content/compliance.ts).
@@ -1471,86 +1389,6 @@ export const notFoundPage = {
   metaTitle: 'Page Not Found',
   heading: 'The page can’t be found.',
   body: 'It looks like nothing was found at this location.',
-};
-
-// ── Digital gift card (/gift-card, live /digtal-gift-card/) ─────────────────
-// The live page ships its own UI: an Elementor HTML widget whose script
-// replaces the Advanced Gift Cards plugin's <select>/radio form with an amount
-// SLIDER, a custom-amount toggle, a two-button audience switch and a fixed
-// bottom bar, then hides WooCommerce's gallery, tabs, related row and the
-// plugin's own #ptgc-redeem section. Every string below is that UI's, verbatim
-// (harvested from the live page 2026-09-21), including its curly apostrophes
-// and the arrow on the claim link.
-//
-// The plugin labels the script keeps ("Recipient's Name*") carry live's own
-// straight apostrophes and asterisks. The amounts and custom-amount bounds the
-// messages quote are data, not copy — content/gift-card.ts.
-export const giftCardCopy = {
-  /** Live header spelling. The redesign header uses redesignChrome.nav.giftCard. */
-  navLabel: 'Digtal Gift Card',
-  metaTitle: 'Digital Gift Card',
-  description: 'A PT Research gift card gives them the freedom to choose. Select a dollar balance, add a personal message, and send it by email now or on a date you choose.',
-  eyebrow: 'Gift card / Delivered digitally',
-  stageNote: 'Digital · delivered by email',
-
-  // Amount: the big figure, the slider and its ticks, the custom-amount toggle.
-  balance: 'balance',
-  rangeLabel: 'Gift card amount',
-  ticksLabel: 'Gift card amounts',
-  /** Live builds each tick's label as "$25 gift card". */
-  tickLabel: (amount: string) => `${amount} gift card`,
-  customToggle: 'or enter an exact amount',
-  customAmountLabel: 'Custom amount ($25–$1,000)',
-
-  // Audience switch.
-  modesLabel: 'Who is this for?',
-  sendAsGift: 'Send as a gift',
-  forMe: 'This one’s for me',
-
-  // Recipient fields. The two starred labels are the plugin's own.
-  recipientNameLabel: "Recipient's Name*",
-  recipientNamePlaceholder: 'Dr. Alex Mercer',
-  fromLabel: 'From',
-  fromPlaceholder: 'Your name',
-  recipientEmailLabel: "Recipient's Email*",
-  recipientEmailPlaceholder: 'alex@lab.org',
-  confirmEmailLabel: 'Confirm their email',
-  confirmEmailHint: 'Please enter the recipient’s email again to check it is correct.',
-  emailMismatch: 'The email addresses must match.',
-  messageLabel: 'Message (optional)',
-  messagePlaceholder: 'For the next round of assays. Pick something good.',
-  sendOnLabel: 'Send on (optional)',
-  sendOnHint: 'Leave blank to send as soon as the order is paid. Scheduled delivery uses your local time.',
-  /** Live appends the sender to the message on submit as "From: <name>". */
-  messageFromPrefix: 'From: ',
-
-  /** Live retitles Add to cart with the running amount. */
-  addToCart: (amount: string) => `Add gift card to cart · ${amount}`,
-
-  assurances: ['Never expires', 'No fees', 'Secure account claim'],
-
-  // The claim card that replaces the plugin's hidden redeem section.
-  claimHeading: 'Already have a gift card?',
-  claimLink: 'Add it to your account →',
-  claimNote: 'Gift card purchases are final sale and non-refundable.',
-
-  // The fixed bottom bar.
-  stickyLabel: 'Gift card',
-  stickyAdd: 'Add to cart',
-  stickyTicksLabel: 'Quick gift card amounts',
-
-  /**
-   * Custom-amount validation, in the plugin's order. Live ships these as
-   * printf templates ("Amount must be at least %s."); the bound is formatted
-   * by content/gift-card.ts → formatBound ("$25", not "$25.00").
-   */
-  amountErrors: {
-    empty: 'Please enter an amount.',
-    nonNumeric: 'Please enter a valid amount.',
-    belowMin: (bound: string) => `Amount must be at least ${bound}.`,
-    aboveMax: (bound: string) => `Amount must not exceed ${bound}.`,
-    offStep: (bound: string) => `Amount must be in increments of ${bound}.`,
-  },
 };
 
 // ── Live pages with no Next.js route yet ────────────────────────────────────

@@ -79,7 +79,6 @@ export const bulkQuoteThreshold = 250;
  */
 export const bulkCategoryLabels: Record<string, string> = {
   "research-blends": "Blends",
-  "lab-supplies": "Supplies",
 };
 
 export const bulkCopy = {
@@ -99,7 +98,7 @@ export const bulkCopy = {
     quoteLabel: `${bulkQuoteThreshold}+ units`,
     quoteValue: "Custom quote",
     quotePerk: "Contract pricing, scheduled deliveries",
-    note: `Minimums and discounts apply per product, counted across its strengths. Gift cards are excluded.`,
+    note: `Minimums and discounts apply per product, counted across its strengths.`,
   },
 
   /** /bulk page header. */

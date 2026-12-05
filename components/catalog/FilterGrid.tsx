@@ -2,15 +2,13 @@
 
 /**
  * FilterGrid — the client half of the catalog: sticky hairline filter bar
- * (category chips + search + sort) above a 2-up (3-up ≥lg) grid of specimen-plate
+ * (search + sort) above a 2-up (3-up ≥lg) grid of specimen-plate
  * ProductCards (D3 "Reference Grade").
  *
  * - Server pages fetch getCatalog() once and pass plain Product[] down.
- * - `showCategoryFilter` renders the chip row (/catalog); category pages omit
- *   it and pass a pre-filtered list. The row is NOT the full taxonomy — it is
- *   the short list in CHIP_CATEGORIES below.
- * - Category chips match primary OR secondary category (same rule as the
- *   /catalog/[category] routes). Search matches name/SKU, case-insensitive.
+ * - No category tabs (processor review 2026-12: the separate supplies tab
+ *   came off; bacteriostatic water is listed in the grid with every other
+ *   product). Search matches name/SKU, case-insensitive.
  * - Grid: 1-up mobile / 2-up tablet / 3-up desktop with gaps that let the
  *   soft cards breathe (their shadows need the negative space). Rows stretch,
  *   so every card in a row is the same height and the buy controls align.
@@ -19,9 +17,8 @@
  *   that survive a filter/sort change never re-animate — only newly added
  *   cards fade in. Respects prefers-reduced-motion (opacity only).
  *
- * Restyle notes (soft pass 2026-07): inputs are 10px radius, category chips
- * are full pills (DESIGN §4 soft scale); green is the sole interactive color
- * on paper; active chip is navy-filled with mint count. Amber never appears
+ * Restyle notes (soft pass 2026-07): inputs are 10px radius (DESIGN §4 soft
+ * scale); green is the sole interactive color on paper. Amber never appears
  * as text here.
  *
  * Sticky offset: the Header is `sticky top-0` at 56px on phones and 68px from
@@ -35,7 +32,6 @@ import { Suspense, useCallback, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { SearchIcon } from "lucide-react";
 import type { Product } from "@/lib/woo/types";
-import { cn } from "@/lib/utils";
 import { REFERENCE_EASE } from "@/components/motion/InkWipe";
 import {
   Select,
@@ -60,55 +56,13 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
   { value: "purity-desc", label: "Sort by purity" },
 ];
 
-/**
- * Which category chips the catalog filter bar offers, and what each is called
- * HERE. Owner request (2026-09-26): the eight research-category chips came off
- * the bar, leaving "All" plus a direct route to bacteriostatic water — the one
- * thing people come to the catalog already knowing they need.
- *
- * This list is deliberately NOT `CATEGORIES`. The taxonomy is untouched and
- * still drives card eyebrows, /catalog/[category] routes and the homepage
- * category grid; this only controls what the bar puts in front of people.
- * `label` overrides the taxonomy name for the same reason — the category is
- * filed as "Laboratory Supplies" but nobody searches for that.
- */
-const CHIP_CATEGORIES: { slug: string; label: string }[] = [
-  { slug: "lab-supplies", label: "Bac Water" },
-];
-
-/** Does the product belong to the given category (primary or secondary)? */
-function inCategory(p: Product, categorySlug: string): boolean {
-  return (
-    p.categorySlug === categorySlug ||
-    p.secondaryCategories.includes(categorySlug)
-  );
-}
-
-export function FilterGrid({
-  products,
-  showCategoryFilter = false,
-}: {
-  products: Product[];
-  showCategoryFilter?: boolean;
-}) {
-  const [category, setCategory] = useState<string>("all");
+export function FilterGrid({ products }: { products: Product[] }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("name-asc");
   const reduced = useReducedMotion();
 
-  const counts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const c of CHIP_CATEGORIES) {
-      map.set(c.slug, products.filter((p) => inCategory(p, c.slug)).length);
-    }
-    return map;
-  }, [products]);
-
   const filtered = useMemo(() => {
     let list = products;
-    if (showCategoryFilter && category !== "all") {
-      list = list.filter((p) => inCategory(p, category));
-    }
     const q = query.trim().toLowerCase();
     if (q) {
       list = list.filter(
@@ -141,19 +95,17 @@ export function FilterGrid({
         break;
     }
     return sorted;
-  }, [products, showCategoryFilter, category, query, sort]);
+  }, [products, query, sort]);
 
-  // A search from the header (/catalog?q=…) runs across every category.
+  // A search from the header (/catalog?q=…) seeds the search box.
   const applyUrlQuery = useCallback((q: string) => {
     setQuery(q);
-    setCategory("all");
   }, []);
 
-  const hasActiveFilter = query.trim() !== "" || category !== "all";
+  const hasActiveFilter = query.trim() !== "";
 
   function resetFilters() {
     setQuery("");
-    setCategory("all");
   }
 
   return (
@@ -165,43 +117,9 @@ export function FilterGrid({
       {/* ── Sticky filter bar ──────────────────────────────────────────── */}
       <div className="hairline-y sticky top-14 z-30 bg-bg md:top-[68px]">
         <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:px-6 lg:flex-row lg:items-center lg:gap-6">
-          {showCategoryFilter && (
-            <div
-              role="group"
-              aria-label="Filter by category"
-              className="-mx-4 flex gap-2 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] md:-mx-6 md:px-6 lg:mx-0 lg:flex-1 lg:px-0 [&::-webkit-scrollbar]:hidden"
-            >
-              <CategoryChip
-                label="All"
-                count={products.length}
-                active={category === "all"}
-                onClick={() => setCategory("all")}
-              />
-              {CHIP_CATEGORIES.map((c) => (
-                <CategoryChip
-                  key={c.slug}
-                  label={c.label}
-                  count={counts.get(c.slug) ?? 0}
-                  active={category === c.slug}
-                  onClick={() => setCategory(c.slug)}
-                />
-              ))}
-            </div>
-          )}
-
-          <div
-            className={cn(
-              "flex items-center gap-3",
-              showCategoryFilter ? "lg:shrink-0" : "w-full"
-            )}
-          >
+          <div className="flex w-full items-center gap-3">
             {/* Search — soft 10px input (matches the ui/* control radius) */}
-            <div
-              className={cn(
-                "relative flex-1",
-                showCategoryFilter ? "lg:w-60 lg:flex-none" : "lg:max-w-sm"
-              )}
-            >
+            <div className="relative flex-1 lg:max-w-sm">
               <SearchIcon
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-muted"
@@ -291,44 +209,5 @@ export function FilterGrid({
         )}
       </div>
     </section>
-  );
-}
-
-/** Category filter chip — a soft full pill (DESIGN §4 soft scale).
-    Active = navy-filled with mint count; green is the only interactive
-    color on paper (amber is never text here). */
-function CategoryChip({
-  label,
-  count,
-  active,
-  onClick,
-}: {
-  label: string;
-  count: number;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        "flex shrink-0 items-baseline gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-medium tracking-[0.12em] whitespace-nowrap uppercase transition-colors",
-        active
-          ? "border-green bg-green text-surface"
-          : "border-hairline bg-surface text-ink-muted hover:border-green/50 hover:text-green"
-      )}
-    >
-      {label}
-      <span
-        className={cn(
-          "data-num text-[10px]",
-          active ? "text-mint" : "text-ink-muted"
-        )}
-      >
-        {count}
-      </span>
-    </button>
   );
 }

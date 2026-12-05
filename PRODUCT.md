@@ -73,8 +73,20 @@ RUO framing is a first-class trust element. Strings live in
 - **Business Type** is required at registration and on every order; **EIN /
   Tax ID** is offered at checkout and always optional. Both are stored on the
   order with the time the confirmations were accepted.
-- **No "FREE" promotional wording.** Gifts are "included" (`giftCopy`,
-  `redesignHome.heroPromo`). "Free shipping" is allowed.
+- **No "FREE" promotional wording.** "Free shipping" is allowed.
+- **Nothing is added to the cart automatically, and nothing is sold or given
+  as free or "included"** (review of 2026-12). The cart and the stored order
+  hold exactly what the customer added. The gift rules, the cart gift lines,
+  the savings bar and the sale hero were removed; do not bring them back.
+- **No gift cards** (review of 2026-12). The page, its nav link and its
+  pricing path are gone; the old URLs redirect to `/catalog`. A gift card
+  left in a saved cart is dropped on read (`lib/cart.tsx`).
+- **One age across the site: 18.** The age gate, Terms §2, Privacy §9 and the
+  Research Use Confirmation all say 18 (review of 2026-12: the gate said 21
+  while the Terms said 18). Change them together or not at all.
+- **No separate "supplies" tab** (review of 2026-12). Bacteriostatic water is
+  listed with every other product on `/catalog` and `/bulk`; neither page
+  has a supplies filter.
 - **"Size", never "Dosage"**, for the size option.
 - **Never "compounded" / "compounding"** about this business, except inside
   the FDA disclaimer.

@@ -73,7 +73,7 @@ export interface BulkLine {
   productId?: number | undefined;
   price: number;
   qty: number;
-  /** Gift cards: outside every discount, and outside the unit count. */
+  /** Outside every discount, and outside the unit count. No line sets it today. */
   excludedFromCoupons?: boolean | undefined;
 }
 

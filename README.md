@@ -17,22 +17,6 @@ What works today:
   searchable list and PDF panel; purity and endotoxin certificates
   self-hosted under `public/coas/`, rows in `content/coa-list.ts`), FAQ, terms, privacy,
   shipping, contact, account, track-order.
-- Digital gift card (`/gift-card`): a rebuild of the live `/digtal-gift-card/`
-  page, which ships its own UI from an Elementor HTML widget rather than the
-  Advanced Gift Cards plugin's form. Amount is a six-stop **slider** ($25 →
-  $1,000) with clickable ticks, plus "or enter an exact amount" for any figure
-  in $1 steps; then a "Send as a gift" / "This one's for me" switch, recipient
-  name, From, email with a confirm-match field, a 250-character counted
-  message and an optional send-on date. The card artwork is **drawn as inline
-  SVG** for whatever figure is selected (so a custom amount gets a real card),
-  sits in a sticky left column, and is echoed in a fixed bottom bar with the
-  quick amounts and a second Add to cart. Tiers, ids and validation rules are
-  local (`content/gift-card.ts`) because the Store API reports the gift card as
-  unpurchasable at $0 with no variations. The live URLs `/digtal-gift-card` and
-  `/product/pt-research-digital-gift-card` redirect here.
-  Live hides WooCommerce's gallery, tabs, related row and the plugin's own
-  redeem section on this page, so none are built; redemption is the claim card,
-  which links to the store's `/my-account/gift-cards/`.
 - Catalog, prices, variations and stock read live from
   `https://ptresearch.shop/wp-json/wc/store/v1` at build time and revalidate.
 - Age gate (crawler-safe client overlay, cookie-persisted).
@@ -57,16 +41,6 @@ What is a demo, not wired to WooCommerce yet:
   SQLite before payment, and a verified callback settles it. What is still
   missing is the WooCommerce order: nothing here creates one, so a paid order
   does not decrement Woo stock or appear in `/admin/orders`.
-  Gift card lines carry their recipient details through the cart, checkout and
-  receipt, are capped at one each, and are excluded from `PT25` — **the same
-  exclusion has to be set on the PT25 coupon in WooCommerce**, or the server
-  totals will disagree once the Woo adapter replaces the local math.
-- **Gift card delivery and redemption.** Emailing the card, its code, balance
-  and expiry are the plugin's server side; nothing here sends mail. Redemption
-  needs a customer account, which this storefront does not have, so the claim
-  card links out to the live store's `/my-account/gift-cards/` exactly as the
-  live page does — repoint `CLAIM_URL` in `GiftCardProduct.tsx` once accounts
-  exist here.
   The intended production path is a `WooCommerceCartAdapter` over the Store
   API cart endpoints (Cart-Token plus Nonce headers) behind `/api/cart/*`
   proxy routes, with offline Zelle/Venmo gateways as WooCommerce plugins.
@@ -84,8 +58,8 @@ are what `/admin/orders` and the WooCommerce app show.
 (re-harvested 2026-09-17), with a notes block listing where the live site
 contradicts itself (age gate 21 vs terms 18, "2-Day Shipping" vs 2-4 business
 days, two contact addresses, the old "PrimeTime Peptides" name and domain in
-the legal pages, typos such as "Digtal Gift Card"). Products the store lists as not purchasable with no
-price (currently the digital gift card and 5-Amino-1MQ) are hidden from the
+the legal pages, typos). Products the store lists as not purchasable with no
+price (currently 5-Amino-1MQ) are hidden from the
 catalog until they are priced. `npm run data:check` reconciles this repo's
 category and image maps against the live store; run it after any catalog
 change in WooCommerce.
@@ -258,9 +232,9 @@ up in the live catalog, prices it, recomputes the totals with the same
 arithmetic the cart used, and stores that. A customer editing the request
 changes what they receive, never what they pay.
 
-Gift cards are the one line carrying a buyer-chosen amount, and it is
-re-validated against the published tier rules (`content/gift-card.ts`) rather
-than accepted.
+The stored order holds exactly the lines the customer submitted. Nothing is
+added to an order automatically and nothing is given at no charge (processor
+review 2026-12). Gift cards are not sold.
 
 Two consequences worth knowing:
 
@@ -450,7 +424,7 @@ compound are 10 units of it and qualify — the buyer mixes strengths freely.
 Each product earns its own tier independently: a 50-unit compound sits on the
 top rung while a 10-unit compound on the same order sits on the first, and a
 compound below 10 units is simply charged full price without blocking the
-others. Gift cards are outside the count and the discount.
+others.
 
 This replaced an order-wide ladder, which let someone reach a deep discount
 with one vial of ten different compounds — not what volume pricing is for.
@@ -519,8 +493,6 @@ For each coupon, under **Usage restriction**:
 - Tick **Individual use only**. This is what enforces "promo codes do not
   apply to bulk orders" — WooCommerce will refuse `PT25` alongside any of
   these, and drop it if it is already in the cart.
-- **Exclude products:** the digital gift card (it is excluded from coupons on
-  this site already, and discounting a gift card sells store credit below par).
 - Leave **Usage limit per user** empty; these are standing offers.
 - Set no expiry.
 

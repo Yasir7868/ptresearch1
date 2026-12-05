@@ -162,21 +162,6 @@ export const brandConfig = {
     shippingSpeed: {
       label: "2-Day Shipping",
     },
-    /**
-     * Free gifts added to an order automatically (lib/gifts.ts):
-     * Bacteriostatic Water 3 ml and the Klow blend, both on EVERY order
-     * (owner decision 2026-11-30 — `minSubtotalMinor: 0`).
-     *
-     * The live WooCommerce store, measured the same day, still held Klow
-     * back until roughly $250 (added at $252.00, not at $247.00). The owner
-     * is removing that minimum in WooCommerce; until then the two sites
-     * disagree for orders under it.
-     * Gift-card-only orders earn nothing. An empty list turns gifts off.
-     */
-    freeGifts: [
-      { productId: 662, variationId: 4625, minSubtotalMinor: 0 },
-      { productId: 658, minSubtotalMinor: 0 },
-    ],
   },
 } as const;
 

@@ -12,16 +12,15 @@
  *
  * The rules, in order:
  *   1. Coupon PT25 — a percentage off the DISCOUNTABLE subtotal. Lines flagged
- *      `excludedFromCoupons` (gift cards) are outside that base: a card keeps
- *      its full face value, so discounting one sells store credit below par.
- *      The same exclusion must be set on the PT25 coupon in WooCommerce.
+ *      `excludedFromCoupons` are outside that base (no product sold today
+ *      sets the flag).
  *   2. Bulk tiers — an automatic percentage earned by the discountable unit
  *      count (content/bulk.ts), on the same base.
  *   3. PROMO CODES DO NOT APPLY TO BULK ORDERS (owner rule, 2026-09-22). Once
  *      a tier is earned, bulk pricing is the pricing; a code already in the
  *      cart goes dormant and is reported on `blockedCoupons`.
  *   4. Free shipping over $200 post-discount on the full merchandise total,
- *      gift cards included, OR from the bulk ladder's free-shipping rung
+ *      OR from the bulk ladder's free-shipping rung
  *      regardless of total. Below both, shipping is null (set at checkout).
  */
 

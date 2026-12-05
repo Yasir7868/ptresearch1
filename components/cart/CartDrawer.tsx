@@ -34,7 +34,6 @@ import { sideCartCopy } from "@/content/site-copy";
 import { formatMinor } from "@/components/checkout/money";
 import { TotalsLedger } from "@/components/checkout/TotalsLedger";
 import { LineMeta } from "@/components/checkout/LineMeta";
-import { GiftLines } from "@/components/cart/GiftLines";
 import { FreeShippingProgress } from "@/components/checkout/FreeShippingProgress";
 import { VerifiedMark } from "@/components/plate/VerifiedMark";
 import { hasVerifiedCoa } from "@/components/checkout/coa-lookup";
@@ -94,7 +93,7 @@ function LineItem({ item }: { item: CartItem }) {
         )}
 
         <div className="flex items-center justify-between">
-          {/* Qty stepper — retired on a sold-individually line (a gift card),
+          {/* Qty stepper — retired on a sold-individually line,
               which is always exactly one. */}
           {item.soldIndividually ? (
             <span className="data-mono rounded-lg border border-hairline px-2 py-1 text-xs text-ink-muted">
@@ -189,9 +188,6 @@ export function CartDrawer({
               {items.map((item) => (
                 <LineItem key={item.key} item={item} />
               ))}
-              <li className="py-4">
-                <GiftLines />
-              </li>
             </ul>
 
             {/* Totals — shared ledger rows (adapter-canonical) */}

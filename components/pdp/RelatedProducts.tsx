@@ -8,10 +8,8 @@
  * secondary categories, then catalog order — always excluding the product
  * itself. Returns null when nothing qualifies.
  *
- * `current` is omitted on /gift-card: the gift card is not a catalog product
- * and has no category, so its carousel is simply the first six in catalog
- * order (the live page's own related row is likewise category-less — the
- * store leaves the gift card "Uncategorized").
+ * With `current` omitted the carousel is simply the first six in catalog
+ * order.
  */
 
 import type { Product } from "@/lib/woo/types";

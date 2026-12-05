@@ -3,11 +3,12 @@
 /**
  * AgeGate — the full-screen deep-green admittance card (DESIGN §7.0) carrying
  * the live site's age-gate popup copy verbatim: heading, terms line, the TWO
- * checkboxes (21+ age + research-use), Accept / Decline, and the closing
+ * checkboxes (18+ age + research-use), Accept / Decline, and the closing
  * disclaimer. (The gate's old "Research type" select was optional and saved
  * nowhere; the use type is now the required Business Type on the customer
- * account and on every order — content/account.ts.) The live gate says 21 while Terms §2 and
- * Privacy §9 say 18 — the gate copy is kept as published.
+ * account and on every order — content/account.ts.) The age is 18 everywhere:
+ * the gate, Terms §2, Privacy §9 and the Research Use Confirmation (processor
+ * review 2026-12 — the live gate said 21 while the Terms said 18).
  *
  * CRAWLER-SAFE BY DESIGN: this is a client component that renders ON TOP of
  * fully-SSR'd page content. There is NO middleware/proxy blocking and NO

@@ -368,9 +368,6 @@ export function CheckoutForm({
         productId: i.productId!,
         ...(i.variationId !== undefined ? { variationId: i.variationId } : {}),
         qty: i.qty,
-        // Gift cards carry a buyer-chosen face value; the server re-validates
-        // it against the published rules.
-        ...(i.excludedFromCoupons ? { amountMinor: i.price } : {}),
         ...(i.meta ? { meta: i.meta } : {}),
       }));
 

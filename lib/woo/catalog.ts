@@ -49,8 +49,7 @@ function loadCoaMap(): CoaMap {
 
 /**
  * Products the storefront lists. The live store carries entries that are not
- * research compounds or are not finished being set up (a gift card, an unpriced
- * SKU): anything not purchasable with no price is left out rather than shown
+ * research compounds or are not finished being set up (an unpriced SKU): anything not purchasable with no price is left out rather than shown
  * at $0.00. Direct /product/<slug> access still resolves them.
  */
 function isListable(p: StoreApiProduct): boolean {

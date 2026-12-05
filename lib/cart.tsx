@@ -45,12 +45,6 @@ import { brandConfig } from "@/content/brand-config";
 import { cartPage } from "@/content/site-copy";
 import { bulkCopy } from "@/content/bulk";
 import { computeTotals, EMPTY_TOTALS as SHARED_EMPTY_TOTALS } from "@/lib/totals";
-import {
-  earnedGifts,
-  giftLineKey,
-  nextGift,
-  type ResolvedGift,
-} from "@/lib/gifts";
 
 // ---------------------------------------------------------------------------
 // Data types
@@ -58,10 +52,9 @@ import {
 
 /**
  * One label/value pair carried on a cart line — WooCommerce's "cart item
- * data". The gift card fills it with the recipient, message and delivery date
- * the buyer entered (components/giftcard/GiftCardPanel.tsx); nothing else
- * uses it today. Labels come from content/site-copy.ts, never from a
- * component.
+ * data". Nothing sold today fills it (the gift card that did was removed,
+ * processor review 2026-12). Labels come from content/site-copy.ts, never
+ * from a component.
  */
 export interface CartItemMeta {
   label: string;
@@ -85,21 +78,18 @@ export interface CartItem {
   /** WooCommerce variation id, when the line is a variation. */
   variationId?: number | undefined;
   /**
-   * Per-line data entered at add-to-cart time (the gift card's recipient,
-   * message and delivery date). Two lines that differ only here stay separate
+   * Per-line data entered at add-to-cart time. Two lines that differ only here stay separate
    * — see `itemKey`.
    */
   meta?: CartItemMeta[] | undefined;
   /**
    * WooCommerce's `sold_individually`: the line is capped at one and its
-   * quantity stepper is retired. True on gift cards.
+   * quantity stepper is retired.
    */
   soldIndividually?: boolean | undefined;
   /**
    * The line is not discountable — coupons skip it, though it still counts
-   * toward the free-shipping threshold. True on gift cards: a card keeps its
-   * full face value, so discounting one sells store credit below par.
-   * WooCommerce expresses the same thing as a per-coupon product exclusion.
+   * toward the free-shipping threshold. WooCommerce expresses the same thing as a per-coupon product exclusion.
    */
   excludedFromCoupons?: boolean | undefined;
 }
@@ -155,8 +145,7 @@ export interface CartTotals {
   blockedCoupons: string[];
   /**
    * Discountable units in the cart — what the bulk ladder counts
-   * (content/bulk.ts). Gift cards are excluded, as they are from the
-   * discount base.
+   * (content/bulk.ts).
    */
   bulkUnits: number;
   /** The bulk tier this cart earned, or null below the first rung. */
@@ -238,9 +227,18 @@ const writeJSON = (key: string, value: unknown): void => {
   }
 };
 
+/**
+ * SKU of the digital gift card this site sold until 2026-12 (processor
+ * review: gift cards removed). A cart saved before then may still hold one;
+ * it is dropped on read so it can be neither shown nor checked out.
+ */
+const RETIRED_SKUS: readonly string[] = ["PT-GIFT-CARD"];
+
 const readItems = (): CartItem[] => {
   const parsed = readJSON<unknown>(LS_ITEMS_KEY, []);
-  return Array.isArray(parsed) ? (parsed as CartItem[]) : [];
+  return Array.isArray(parsed)
+    ? (parsed as CartItem[]).filter((i) => !RETIRED_SKUS.includes(i.sku))
+    : [];
 };
 
 const readCoupons = (): string[] => {
@@ -266,9 +264,9 @@ const digest = (text: string): string => {
  * A line's stable identity.
  *
  * `${sku}__${dose}` for an ordinary product, so re-adding a variant
- * increments it. A line carrying per-line data (a gift card's recipient)
- * appends a digest of that data, so two $100 gift cards addressed to
- * different people are two lines — WooCommerce keys its own cart the same way.
+ * increments it. A line carrying per-line data appends a digest of that
+ * data, so two lines that differ only there stay separate — WooCommerce keys
+ * its own cart the same way.
  */
 export function itemKey(input: {
   sku: string;
@@ -426,20 +424,6 @@ export interface CartContextValue {
   subtotal: number;
   /** Adapter-canonical totals (see CartTotals). */
   totals: CartTotals;
-  /**
-   * Free gifts this cart has earned (lib/gifts.ts), as zero-priced lines for
-   * display. They are DERIVED from `items`, never stored and never in `items`
-   * — so counts, totals, the checkout payload and the cart fingerprint are
-   * all unaffected. The server adds the same gifts to the order it stores.
-   */
-  gifts: CartItem[];
-  /**
-   * What the earned gifts would cost at list price, in minor units — the
-   * "in savings" figure of the savings bar. Catalog prices, not typed ones.
-   */
-  giftValueMinor: number;
-  /** The nearest gift not yet earned, for the "add $X more" line. */
-  nextGift: { name: string; remainingMinor: number } | null;
   addItem(input: AddItemInput): Promise<void>;
   removeItem(key: string): Promise<void>;
   updateQty(key: string, qty: number): Promise<void>;
@@ -450,9 +434,6 @@ export interface CartContextValue {
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
-
-/** Stable empty default, so an omitted prop does not re-run the gift memo. */
-const NO_GIFTS: ResolvedGift[] = [];
 
 /** Module-level singleton — avoids re-instantiating on every render. */
 const defaultAdapter = new LocalStorageCartAdapter();
@@ -465,16 +446,9 @@ const defaultAdapter = new LocalStorageCartAdapter();
  */
 export function CartProvider({
   adapter,
-  giftCatalog = NO_GIFTS,
   children,
 }: {
   adapter?: CartAdapter;
-  /**
-   * The gift rules joined to the catalog (resolveGifts), passed down from the
-   * server shell — the cart has no catalog of its own to name or picture a
-   * gift from. Omitted = no gifts shown.
-   */
-  giftCatalog?: ResolvedGift[];
   children: ReactNode;
 }) {
   const [snap, setSnap] = useState<CartSnapshot>({
@@ -532,50 +506,12 @@ export function CartProvider({
     [snap.items]
   );
 
-  const earned = useMemo(
-    () => earnedGifts(giftCatalog, snap.items),
-    [giftCatalog, snap.items]
-  );
-
-  const giftValueMinor = useMemo(
-    () => earned.reduce((sum, gift) => sum + gift.listPriceMinor, 0),
-    [earned]
-  );
-
-  const gifts = useMemo<CartItem[]>(
-    () =>
-      earned.map((gift) => ({
-        key: giftLineKey(gift),
-        sku: gift.sku,
-        dose: gift.dose,
-        name: gift.name,
-        price: 0,
-        qty: 1,
-        image: gift.image,
-        productId: gift.productId,
-        variationId: gift.variationId,
-        soldIndividually: true,
-        excludedFromCoupons: true,
-      })),
-    [earned]
-  );
-
-  const upcomingGift = useMemo(() => {
-    const next = nextGift(giftCatalog, snap.items);
-    return next
-      ? { name: next.gift.name, remainingMinor: next.remainingMinor }
-      : null;
-  }, [giftCatalog, snap.items]);
-
   const value = useMemo<CartContextValue>(
     () => ({
       items: snap.items,
       count,
       subtotal: snap.totals.itemsSubtotal,
       totals: snap.totals,
-      gifts,
-      giftValueMinor,
-      nextGift: upcomingGift,
       addItem,
       removeItem,
       updateQty,
@@ -586,9 +522,6 @@ export function CartProvider({
     [
       snap,
       count,
-      gifts,
-      giftValueMinor,
-      upcomingGift,
       addItem,
       removeItem,
       updateQty,

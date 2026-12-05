@@ -4,7 +4,7 @@
  * Header — sticky site chrome (2026-09 CRO redesign, DESIGN.md §0).
  *
  * Frosted white bar: the Primetime Research logo lockup, centred primary nav
- * (Catalog · Gift Card · Bulk Orders · COA / Lab Results · FAQ · Contact), and
+ * (Catalog · Bulk Orders · COA / Lab Results · FAQ · Contact), and
  * on the right a product search (GET → /catalog?q=…, which FilterGrid reads),
  * "Track order", and the navy Cart button with its live count. Below lg the
  * nav, search and Track order move into a left sheet, and the row reads
@@ -30,9 +30,6 @@
  * search field that collapses to an icon below xl (it is 264px at xl+).
  * Measured clearance either side of the nav: 43px at 1024px, 34px at 1280px
  * and up — re-measure before adding a seventh item.
- *
- * "Gift Card" sits where live puts it, after Catalog; live spells it "Digtal
- * Gift Card" and points at /digtal-gift-card/, which redirects to /gift-card.
  *
  * Cart count uses useCartOptional(): renders 0 on the server and hydrates
  * after CartProvider loads localStorage — no hydration mismatch.
@@ -73,7 +70,6 @@ const { nav } = redesignChrome;
 
 const NAV_LINKS = [
   { label: nav.catalog, href: "/catalog" },
-  { label: nav.giftCard, href: "/gift-card" },
   { label: bulkCopy.navLabel, href: "/bulk" },
   { label: nav.coa, href: "/coa" },
   { label: nav.faq, href: "/faq" },

@@ -53,7 +53,6 @@ const LineSchema = z.object({
   productId: z.number().int().positive(),
   variationId: z.number().int().positive().optional(),
   qty: z.number().int().min(1).max(999),
-  amountMinor: z.number().int().positive().optional(),
   meta: z
     .array(z.object({ label: z.string().max(80), value: z.string().max(500) }))
     .max(10)
@@ -175,9 +174,7 @@ export async function POST(request: Request) {
     const gatewayOrder = buildGatewayOrder({
       checkoutId: order.orderKey,
       orderNumber: order.orderNumber,
-      // Free gifts are on the stored order but not on the charge: the
-      // processor is sent only what the customer is paying for.
-      items: lines.filter((l) => !l.gift).map((l) => ({
+      items: lines.map((l) => ({
         key: l.lineKey,
         sku: l.sku,
         dose: l.dose,

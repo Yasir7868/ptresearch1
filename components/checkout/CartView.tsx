@@ -25,7 +25,6 @@ import { track } from "@/lib/analytics";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { VerifiedMark } from "@/components/plate/VerifiedMark";
 import { formatMinor } from "@/components/checkout/money";
-import { GiftLines } from "@/components/cart/GiftLines";
 import { TotalsLedger } from "@/components/checkout/TotalsLedger";
 import { LineMeta } from "@/components/checkout/LineMeta";
 import { FreeShippingProgress } from "@/components/checkout/FreeShippingProgress";
@@ -74,7 +73,7 @@ function LineName({ item }: { item: CartItem }) {
 function QtyStepper({ item }: { item: CartItem }) {
   const { updateQty } = useCart();
 
-  // A sold-individually line (a gift card) is always exactly one — WooCommerce
+  // A sold-individually line is always exactly one — WooCommerce
   // prints the figure with no stepper, and so do we.
   if (item.soldIndividually) {
     return (
@@ -319,8 +318,6 @@ export function CartView() {
               </li>
             ))}
           </ul>
-
-          <GiftLines className="mt-4" />
 
           <div className="mt-6">
             <Link

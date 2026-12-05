@@ -61,7 +61,7 @@ export default async function CatalogPage() {
       </section>
 
       {/* ── Sticky filter bar + specimen-plate grid (client) ───────────── */}
-      <FilterGrid products={products} showCategoryFilter />
+      <FilterGrid products={products} />
     </main>
   );
 }

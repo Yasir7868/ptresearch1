@@ -8,9 +8,11 @@
  * editing the JSON on its way out changes what they receive, never what they
  * pay.
  *
- * The client sends only references: product id, variation id, quantity — plus,
- * for a gift card, the face value it chose, which is re-validated against the
- * published rules rather than accepted.
+ * The client sends only references: product id, variation id, quantity.
+ *
+ * NOTHING IS ADDED TO AN ORDER (processor review 2026-12): the priced lines
+ * are exactly the lines the customer submitted. No item is included
+ * automatically and nothing is given at no charge. Gift cards are not sold.
  *
  * Anything that cannot be priced is rejected, not silently dropped: an order
  * missing a line the customer expected is its own kind of wrong.
@@ -19,24 +21,14 @@
 import "server-only";
 import { getCatalog } from "@/lib/woo/catalog";
 import type { Product } from "@/lib/woo/types";
-import {
-  GIFT_CARD_TIERS,
-  giftCard,
-  validateManualAmount,
-  type GiftCardTier,
-} from "@/content/gift-card";
 import { computeTotals, isKnownCoupon, type Totals } from "@/lib/totals";
-import { earnedGifts, giftLineKey, resolveGifts } from "@/lib/gifts";
-import { giftCopy } from "@/content/site-copy";
 
 /** One line as the browser submits it — references and quantity only. */
 export interface SubmittedLine {
   productId: number;
   variationId?: number | undefined;
   qty: number;
-  /** Gift cards only: the chosen face value in minor units. */
-  amountMinor?: number | undefined;
-  /** Per-line data (gift-card recipient, message, delivery date). */
+  /** Per-line data, when a product carries any. */
   meta?: { label: string; value: string }[] | undefined;
 }
 
@@ -53,7 +45,10 @@ export interface PricedOrderLine {
   lineTotalMinor: number;
   meta?: { label: string; value: string }[] | undefined;
   excludedFromCoupons: boolean;
-  /** A free gift the order earned (lib/gifts.ts): zero-priced, not charged. */
+  /**
+   * HISTORIC ONLY. Orders stored before 2026-12 may carry zero-priced lines
+   * the site added on its own; nothing sets this any more.
+   */
   gift?: true | undefined;
 }
 
@@ -71,45 +66,6 @@ export class PricingError extends Error {
 
 /** Hard cap per line — a guard against a runaway or hostile quantity. */
 const MAX_LINE_QTY = 999;
-
-function findGiftCardTier(variationId?: number): GiftCardTier | undefined {
-  if (variationId === undefined) return GIFT_CARD_TIERS[0];
-  return GIFT_CARD_TIERS.find((t) => t.variationId === variationId);
-}
-
-/** Price a gift card from its published rules, never from the request. */
-function priceGiftCard(line: SubmittedLine): PricedOrderLine {
-  const tier = findGiftCardTier(line.variationId);
-  if (!tier) throw new PricingError("That gift card amount is not available.");
-
-  const amount = line.amountMinor;
-  if (typeof amount !== "number" || !Number.isFinite(amount)) {
-    throw new PricingError("The gift card amount is missing.");
-  }
-
-  // Re-run the same validation the buy form ran, against the same rule.
-  if (tier.manualAmount) {
-    const invalid = validateManualAmount(String(amount / 100), tier.manualAmount);
-    if (invalid) throw new PricingError("That gift card amount is not allowed.");
-  } else if (amount !== tier.amountMinor) {
-    throw new PricingError("That gift card amount is not allowed.");
-  }
-
-  return {
-    lineKey: `${giftCard.sku}__${amount}`,
-    sku: giftCard.sku,
-    name: giftCard.name,
-    dose: tier.value,
-    productId: giftCard.productId,
-    variationId: tier.variationId,
-    unitPriceMinor: amount,
-    // Gift cards are sold individually (WooCommerce `sold_individually`).
-    qty: 1,
-    lineTotalMinor: amount,
-    ...(line.meta ? { meta: line.meta } : {}),
-    excludedFromCoupons: giftCard.excludedFromCoupons,
-  };
-}
 
 /** Price one catalog line from the live catalog record. */
 function priceCatalogLine(line: SubmittedLine, product: Product): PricedOrderLine {
@@ -170,10 +126,6 @@ export async function priceSubmittedCart(
 
   const priced: PricedOrderLine[] = [];
   for (const line of lines) {
-    if (line.productId === giftCard.productId) {
-      priced.push(priceGiftCard(line));
-      continue;
-    }
     const product = byId.get(line.productId);
     if (!product) {
       throw new PricingError("An item in your cart is no longer available.");
@@ -200,32 +152,5 @@ export async function priceSubmittedCart(
     coupons
   );
 
-  // Free gifts (lib/gifts.ts) are added HERE, after pricing: the server
-  // decides what the order earned from the lines it just priced, so a gift
-  // can be neither forged nor withheld from the browser. They join the
-  // stored order (the packer reads it) at zero and were never part of the
-  // totals above.
-  const gifts: PricedOrderLine[] = earnedGifts(
-    resolveGifts(catalog),
-    priced.map((l) => ({
-      price: l.unitPriceMinor,
-      qty: l.qty,
-      excludedFromCoupons: l.excludedFromCoupons,
-    }))
-  ).map((gift) => ({
-    lineKey: giftLineKey(gift),
-    sku: gift.sku,
-    name: gift.name,
-    dose: gift.dose,
-    productId: gift.productId,
-    ...(gift.variationId !== undefined ? { variationId: gift.variationId } : {}),
-    unitPriceMinor: 0,
-    qty: 1,
-    lineTotalMinor: 0,
-    meta: [{ label: giftCopy.metaLabel, value: giftCopy.metaValue }],
-    excludedFromCoupons: true,
-    gift: true,
-  }));
-
-  return { lines: [...priced, ...gifts], totals };
+  return { lines: priced, totals };
 }
