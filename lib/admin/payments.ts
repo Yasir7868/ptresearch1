@@ -1,17 +1,17 @@
 /**
- * lib/admin/payments.ts — SERVER-ONLY. Durable record of gateway payment
- * events.
+ * lib/admin/payments.ts — SERVER-ONLY. Durable record of payment events.
  *
- * The SDK is explicit that callbacks are the source of truth for whether money
- * moved, so they cannot land in a log line and nowhere else. They are written
- * here, in the admin panel's SQLite, keyed by the gateway's session id.
+ * What Luqra said about a sale cannot land in a log line and nowhere else.
+ * Each sale response (and each verified webhook) is written here, in the
+ * admin panel's SQLite, keyed by `luqra_<transactionid>`.
  *
- * This is NOT an order store. WooCommerce stays the system of record for
- * orders (README); this table answers "did the processor tell us this checkout
- * was paid, and what did it say", which is what the confirmation page and a
- * staff member chasing a payment both need.
+ * This is NOT an order store (that is lib/orders/store.ts); this table
+ * answers "did the processor tell us this checkout was paid, and what did it
+ * say", which is what the confirmation page and a staff member chasing a
+ * payment both need. Rows written before the move to Luqra are keyed by the
+ * previous processor's session id and are kept as history.
  *
- * Callbacks can arrive more than once and out of order, so writes are an
+ * Webhooks can arrive more than once and out of order, so writes are an
  * idempotent upsert on `session_id` and a later event never overwrites a
  * terminal `succeeded` with something weaker.
  */

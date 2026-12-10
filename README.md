@@ -36,9 +36,9 @@ What is a demo, not wired to WooCommerce yet:
   math, the bulk ladder and the free-shipping threshold are computed locally.
   Those local totals now only drive the CART display — **the server re-prices
   every order from the live catalog before charging** (see "Order database").
-  **Card payment is real** and **orders are stored**: `/checkout` embeds the
-  processor's Checkout Session (see "Payment gateway"), the order is written to
-  SQLite before payment, and a verified callback settles it. What is still
+  **Card payment is real** and **orders are stored**: `/checkout` shows Luqra's
+  card fields (see "Payment gateway"), the order is written to SQLite before
+  the card is charged, and the sale's own response settles it. What is still
   missing is the WooCommerce order: nothing here creates one, so a paid order
   does not decrement Woo stock or appear in `/admin/orders`.
   The intended production path is a `WooCommerceCartAdapter` over the Store
@@ -88,9 +88,11 @@ npm run typecheck
 | `WOO_WEBHOOK_SECRET` | unset | Admin: secret WooCommerce signs webhooks with |
 | `ADMIN_DB_PATH` | `.data/admin.sqlite` in dev | Admin: SQLite file for staff accounts. Required in production, on a persistent volume |
 | `ADMIN_SETUP_TOKEN` | unset | Admin: one-time token to create the first owner (16+ characters) |
-| `PAYMENT_GATEWAY_API_BASE_URL` | unset | Payment: processor API origin. Unset = checkout shows "payment not available" |
-| `PAYMENT_GATEWAY_MERCHANT_TOKEN` | unset | Payment: merchant token. Server-only; authorizes charges and signs callbacks |
-| `SITE_URL` | `NEXT_PUBLIC_SITE_URL` | Payment: public origin for callback + return URLs and wallet domain registration |
+| `SITE_URL` | `NEXT_PUBLIC_SITE_URL` | Public origin for the Google sign-in redirect URI |
+| `LUQRA_SECURITY_KEY` | unset | Luqra: private API key. Server-only; authorizes charges. Unset = checkout shows "Payment is not available" |
+| `LUQRA_TOKENIZATION_KEY` | unset | Luqra: public tokenization key for the card fields. Required with the key above |
+| `LUQRA_WEBHOOK_SIGNING_KEY` | unset | Luqra: verifies `/api/payment/luqra/webhook`. Unset = that route answers 503 |
+| `LUQRA_TEST_MODE` | unset | Luqra: `true` sends every sale as a test (no money moves) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | Accounts: "Continue with Google". Unset = no button |
 | `BULK_QUOTE_WEBHOOK_URL` | unset | Bulk: where `/bulk` quote requests are POSTed. Unset = logged server-side only |
 | `BULK_QUOTE_WEBHOOK_TOKEN` | unset | Bulk: optional bearer token sent with that POST |
@@ -98,115 +100,83 @@ npm run typecheck
 `.env.example` lists them all. The storefront needs no secrets; the admin
 secrets are server-only (never `NEXT_PUBLIC_`).
 
-## Payment gateway (embedded checkout)
+## Payment gateway: Luqra (inline card fields)
 
-Card payment on `/checkout` is the processor's **embedded Checkout Session**,
-mounted inline. The customer never leaves the site, and card number / CVC /
-expiry are entered inside the processor's own iframe — this site's DOM never
-sees them, which is the point of the embedded surface over hand-rolled fields.
+**Luqra is the site's only card processor.** Its gateway is a white-labelled
+NMI gateway (`luqra.transactiongateway.com`). Without `LUQRA_SECURITY_KEY` and
+`LUQRA_TOKENIZATION_KEY` the checkout renders with payment disabled and an
+honest notice; it never takes an order it cannot charge.
 
-The SDK is `payment-gateway-checkout` v1.3.0, supplied as
-`payment-gateway-custom-site-sdk.zip`.
+The processor before Luqra (an embedded Checkout Session SDK, `lib/gateway/`)
+was removed on 2026-12-10. Its rows in `payment_events` and `orders` are kept.
+
+`ADMIN_DB_PATH` must be on a persistent volume in production. Orders and
+payment events live in that SQLite file; losing it loses the payment record.
 
 ### Layout
 
-- **`lib/gateway/{types,server,signature,browser}.ts`** — the SDK, **vendored
-  as source**, not installed as a package. The published entry point re-exports
-  the server half (merchant token) and the browser half from one barrel;
-  importing that barrel from a client component would pull charge-authorizing
-  code into the browser bundle. Split modules make that impossible. Only the
-  relative import extensions were changed — re-vendor from the zip's `src/` on
-  an upgrade, don't hand-edit.
-- **`lib/gateway/config.ts`** — server-only env access. The merchant token is
-  read here and nowhere else.
-- **`lib/gateway/order.ts`** — cart → gateway order, and the money-unit guard.
-- **`app/api/payment/embedded-session`** — creates the Checkout Session.
-- **`app/api/payment/callback`** — receives signed payment events.
-- **`app/api/payment/reconcile`** — confirms a session for the success page.
-- **`components/checkout/GatewayPayment.tsx`** — mounts the embedded surface.
+- **`lib/luqra/config.ts`** — server-only env access. The security key is read
+  here and nowhere else.
+- **`lib/luqra/client.ts`** — the `sale` call and webhook verification.
+- **`lib/orders/checkout-request.ts`** — request schema and "price, then
+  create or resume the order".
+- **`app/api/payment/luqra/charge`** — prices, writes the order, charges.
+- **`app/api/payment/luqra/webhook`** — signed `transaction.sale.success`.
+- **`app/api/payment/reconcile`** — payment status for the confirmation page.
+- **`components/checkout/LuqraPayment.tsx`** — the card fields and Pay button.
+- **`components/checkout/checkout-payload.ts`** — payload types and the cart
+  fingerprint the checkout id is derived from.
 - **`components/checkout/PaymentStatus.tsx`** — confirmation-page banner.
 - **`lib/admin/payments.ts`** + migration 2 — the `payment_events` table.
 
-### Flow — one page, no redirect
+### Flow
 
-The card is entered in checkout **section 04, in place**. There is no second
-step, no hosted page, and no submit button of our own — the processor's frame
-carries its own pay button.
+1. Sections 01–04 collect the account, shipping, business details and notes.
+   The moment the whole form validates (both confirmations included), the
+   card fields mount in section 05 and sections 02–04 lock. "Edit order
+   details" unlocks them; re-arming resumes the same order.
+2. Card number, expiry and security code are three iframes served by the
+   gateway (Collect.js, inline variant). This site's DOM never holds them.
+3. **Pay** asks Collect.js for a one-time token and posts it, with the order
+   payload and the total on screen, to `/api/payment/luqra/charge`.
+4. The server re-prices, creates or resumes the order, and charges the
+   **order's** total. If that is not the total the customer was shown, it
+   charges nothing and answers 409 with its figure; the button then reads the
+   new amount.
+5. Approved → the order is `processing` / `paid` in the same request and the
+   browser goes to `/order-received`. Declined → the order stays `pending` /
+   `unpaid` and another card can be tried against it.
 
-1. Sections 01–03 collect contact, shipping and notes.
-2. The moment the whole form validates (terms checkbox included), the card
-   surface mounts in section 04. Arming happens in the field-change handler,
-   not an effect. Nothing is created until the customer has deliberately
-   accepted the terms.
-3. Sections 01–03 then lock behind a disabled `fieldset`. The order exists and
-   the processor holds a session for it by that point; letting the address
-   drift underneath would ship the parcel somewhere the order does not say.
-   "Edit order details" tears the session down and unlocks them — re-arming
-   **resumes the same order** and updates its buyer rather than creating a
-   second one.
-4. The **checkout id** is a fingerprint of the cart: same cart → same id,
-   changed cart → new id, so the gateway's idempotency can never return a
-   session priced for a stale basket.
-5. On completion the cart clears and the browser lands on
-   `/order-received?order=…`.
-6. `PaymentStatus` calls `/api/payment/reconcile`, which answers from the
-   verified callback if one has arrived and otherwise asks the gateway.
+The transaction is stored on the order as `checkout_session_id =
+luqra_<transactionid>` and in `payment_events` under the same id.
 
-### Money units
+### Failure cases worth knowing
 
-This repo counts in integer minor units (cents). The gateway's order shape
-mirrors WooCommerce's, whose totals are decimal strings (`"44.00"`), so
-`lib/gateway/order.ts` converts on the way out. The Checkout Session comes back
-with `amount` in Stripe's minor units, and `assertSessionAmount` refuses to
-mount a payment surface whose amount disagrees with the cart. **Do not remove
-that check** — a unit misread would otherwise charge 100× silently.
-
-### Callback security
-
-Events are signed `hmac_sha256(raw_json_body, sha256(merchantToken))` in the
-`x-platform-signature` header. The route reads the body as **raw text**,
-verifies, and only then parses — parsing first and re-serializing changes the
-bytes and fails every verification. An unverified body is an attacker claiming
-an order was paid, so it gets a 401 and is never recorded.
-
-Callbacks are re-delivered and can arrive out of order, so writes upsert on
-`session_id` and a later non-terminal event never downgrades a confirmed
-`succeeded`. Verified end-to-end: good signature → 200 + recorded; tampered
-body → 401; missing header → 401; late `checkout.session.expired` after
-`payment.succeeded` → still paid.
+- **No answer from the gateway** (timeout, network): the charge may have gone
+  through. The customer is told not to pay again, the Pay button is disabled,
+  and the server logs `UNKNOWN OUTCOME` with the order number. Check the Luqra
+  panel. If the webhook is set up it settles the order when the sale did succeed.
+- **Approved but the database write failed**: the customer still sees success,
+  the log says `PAID but could not record it`, and the webhook repairs it.
+- **Double submit**: a second charge for an order with one in flight is
+  refused (in-process guard), and a paid order refuses to be charged again.
 
 ### Setup
 
-1. Put `PAYMENT_GATEWAY_API_BASE_URL` and `PAYMENT_GATEWAY_MERCHANT_TOKEN` in
-   the server environment. Without them `/checkout` renders the form with
-   payment disabled and an honest notice — it never takes an order it cannot
-   charge.
-2. Set `SITE_URL` to the public origin (or rely on `NEXT_PUBLIC_SITE_URL`).
-   The callback URL is always built server-side as
-   `${SITE_URL}/api/payment/callback` — a client-supplied one is ignored.
-3. Give the processor that callback URL if their dashboard needs it registered.
-4. `ADMIN_DB_PATH` must be on a persistent volume in production. Payment events
-   live in that SQLite file; losing it loses the payment record.
-5. **Apple Pay / Google Pay** need the checkout domain registered once, from a
-   server-only context:
-   `gateway().registerPaymentMethodDomain({ site_url: process.env.SITE_URL!, include_www: true })`.
-   Not wired to a route — run it once from a server context when you want
-   wallets enabled.
-6. **Before going live**, run `gateway().testConnection({ callback_url, site_url })`
-   from a server context and check every entry in `checks` passes.
+1. Luqra merchant panel → Settings → Security Keys: create a **private** key
+   with API permission (`LUQRA_SECURITY_KEY`) and a **public** key with
+   Tokenization permission (`LUQRA_TOKENIZATION_KEY`).
+2. Settings → Webhooks → Add Endpoint: `${SITE_URL}/api/payment/luqra/webhook`,
+   event `transaction.sale.success`. Copy the signing key shown there into
+   `LUQRA_WEBHOOK_SIGNING_KEY`.
+3. Test with `LUQRA_TEST_MODE=true` (or the account in test mode) and the
+   gateway's published test cards before taking a live payment.
 
-Mastercard is blocked by the platform when creating Checkout Sessions, which
-matches the live store's own copy ("Mastercard is not accepted").
+### Not built
 
-### Known limits
-
-- **No WooCommerce order is created yet.** The order is complete and durable in
-  this app's own database, but WooCommerce does not learn about it — stock is
-  not decremented there. See "Order database → Still missing".
-- **No email is sent** on a successful order.
-
-(The earlier limitation "the order payload is built in the browser" is fixed:
-the server re-prices every order from the live catalog. See "Order database".)
+- **Refunds and voids** are done in the Luqra panel; nothing here calls them.
+- **3-D Secure, Apple Pay, Google Pay** — the gateway supports them through
+  Collect.js / Gateway.js; this integration does not use them.
 
 ## Order database
 
@@ -250,35 +220,41 @@ Two consequences worth knowing:
 | Stage | `status` | `payment_status` |
 |---|---|---|
 | Created, before payment | `pending` | `unpaid` |
-| Verified `payment.succeeded` callback | `processing` | `paid` |
-| Verified failure | `failed` | `failed` |
-| Verified expiry | `cancelled` | `expired` |
+| Approved sale (or its signed webhook) | `processing` | `paid` |
+| Declined or errored sale | `pending` | `unpaid` (another card can be tried) |
+
+`failed` / `cancelled` / `expired` only appear on orders from the previous
+processor.
 
 `order_key` is an unguessable random token and the idempotency handle
-end-to-end: it is the gateway's `checkout_id`, the confirmation page's URL
+end-to-end: it is the confirmation page's URL
 parameter, and what a retry resubmits to resume an order instead of creating a
-second one. A paid order refuses to be charged again (409), and a late
-non-terminal callback never downgrades a paid order.
+second one. A paid order refuses to be charged again (409).
 
 ### Verified end-to-end
 
-Against a live catalog and a stand-in processor API:
+Locally on 2026-12-10, against the live catalog and Luqra's real gateway with
+a deliberately invalid security key (so no sale could be approved):
 
-- Two-line order priced server-side to $257.00; gateway amount matched.
-- Client claiming `amountMinor: 1` on catalog lines — **still charged $257.00**.
+- One-line order priced server-side to $64.00.
+- Client claiming `expected_total_minor: 1` — 409 `repriced`, nothing charged.
 - Resubmitting the same `order_key` — no duplicate order (still `PT-1001`).
-- Unknown product — 409, customer-safe message.
-- Signed `payment.succeeded` → `processing` / `paid`, `amount_paid` recorded,
-  confirmation page flips to "Payment confirmed".
-- Late `checkout.session.expired` after paid — order unchanged.
+- Gateway answered "Authentication Failed" — 502, customer-safe message,
+  order left `pending` / `unpaid`.
+- Webhook with a bad signature — 401. Signed, wrong amount — order unchanged.
+  Signed, right amount → `processing` / `paid`, confirmation page shows
+  "Payment confirmed".
 - Re-charging a paid order — 409.
+
+**Not yet verified:** the card fields rendering and an approved sale. Both
+need real Luqra keys.
 
 ### Still missing
 
 - **WooCommerce does not learn about these orders.** They are complete and
   durable here, but stock is not decremented in Woo and the order does not
-  appear in `/admin/orders`. That is the next piece of work: on a verified
-  `payment.succeeded`, create the WooCommerce order and store its id in
+  appear in `/admin/orders`. That is the next piece of work: on an approved
+  sale, create the WooCommerce order and store its id in
   `orders.woo_order_id` (the column exists and is unused).
 - **No email is sent** — not the receipt, not the staff notification.
 - **Stock is not reserved** between order creation and payment, so two people
@@ -307,7 +283,7 @@ rules that must not regress; this is how they are implemented.
   checkbox and the Terms checkbox; the Server Action re-validates all three.
 - **`/checkout`** renders that panel for a signed-out visitor
   (`CheckoutGate`) and the form only for a signed-in one. The gate is also
-  enforced where it matters: `/api/payment/embedded-session` answers 401
+  enforced where it matters: `/api/payment/luqra/charge` answers 401
   without a customer session, uses the ACCOUNT's email for the order, and
   refuses an order unless `researchUseConfirmed` and `termsAccepted` are
   literally `true` and a valid Business Type is present.
@@ -433,7 +409,7 @@ with one vial of ten different compounds — not what volume pricing is for.
 Confirm them before launch.** They live in `bulkTiers` and every surface
 follows.
 
-Verified against the live catalog through `/api/payment/embedded-session`
+Verified against the live catalog through the payment route
 (the server prices every order, so these are the numbers that get charged):
 
 | Order | Result |

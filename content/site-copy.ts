@@ -580,7 +580,11 @@ export const checkoutPage = {
   paymentMethod: {
     label: 'Pay securely',
     description: 'Pay securely with Visa, American Express, or Discover. Mastercard is not accepted.',
-    afterOrder: 'After you place your order, you will continue to a secure page to enter your payment details and complete payment.',
+    // Was the live line about continuing to a separate secure page. Card
+    // details are now entered on this page (Luqra), so it says that instead.
+    afterOrder: 'Enter your card details below to complete payment. You stay on this page.',
+    /** Under the payment method on the order confirmation. */
+    receipt: 'Card payment, processed securely by our payment processor.',
   },
   privacyNotice: {
     before: 'Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our ',
@@ -618,10 +622,8 @@ export const checkoutPage = {
 
 // ── Checkout, payment step ──────────────────────────────────────────────────
 // NOT harvested. The live WooCommerce checkout sends the buyer to a separate
-// hosted page after "Pay Now"; this site keeps them here and embeds the
-// processor's card surface instead, so the step needs labels the live site
-// never had. The live line checkoutPage.paymentMethod.afterOrder already
-// describes this exact flow, so it is reused rather than rewritten.
+// hosted page after "Pay Now"; this site keeps them here and shows Luqra's
+// card fields in place, so the step needs labels the live site never had.
 export const checkoutPayment = {
   heading: 'Payment',
   backToDetails: 'Edit order details',
@@ -645,6 +647,32 @@ export const checkoutPayment = {
   confirmedPaid: 'Payment confirmed',
   confirmedPending: 'Payment is still processing. We will email you when it settles.',
   confirmFailed: 'We could not confirm the payment status automatically. Your order number is below — contact us if you do not receive a confirmation email.',
+  /**
+   * The inline card fields (Luqra, components/checkout/LuqraPayment.tsx).
+   * NOT harvested: the live site's card form is on the processor's hosted
+   * page, so it has no labels of its own to reuse.
+   */
+  card: {
+    numberLabel: 'Card number',
+    numberPlaceholder: '0000 0000 0000 0000',
+    expiryLabel: 'Expiry date',
+    expiryPlaceholder: 'MM / YY',
+    cvvLabel: 'Security code',
+    cvvPlaceholder: 'CVV',
+    /** Under the Pay button. */
+    secureNote: 'Your card details are entered in secure fields from our payment processor. This site never sees or stores them.',
+    pay: (total: string) => `Pay ${total}`,
+    processing: 'Processing payment…',
+    /** Collect.js could not be loaded (blocked script, offline). */
+    loadFailed: 'The secure card form could not be loaded. Check your connection and try again.',
+    /** A field is empty or invalid, so no token was issued. */
+    incomplete: 'Check your card number, expiry date and security code, then try again.',
+    declined: 'Your card was declined. Check the details or try a different card.',
+    failed: 'We could not process the payment. You have not been charged. Please try again.',
+    inProgress: 'A payment for this order is already being processed.',
+    /** The gateway never answered: the charge may or may not have gone through. */
+    uncertain: 'We could not confirm whether your payment went through. Please do not pay again — contact us and we will check your order.',
+  },
 };
 
 // ── Order received ──────────────────────────────────────────────────────────

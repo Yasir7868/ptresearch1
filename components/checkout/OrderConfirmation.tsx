@@ -74,7 +74,7 @@ export function OrderConfirmation({ order }: { order: OrderRecord }) {
             </span>
           </p>
         ) : order.checkoutSessionId ? (
-          // Not settled in our records yet — ask the gateway directly.
+          // Not settled in our records yet — show what is recorded.
           <div className="mt-5">
             <PaymentStatus
               sessionId={order.checkoutSessionId}
@@ -195,7 +195,7 @@ export function OrderConfirmation({ order }: { order: OrderRecord }) {
             </div>
             <div className="flex flex-col gap-5 px-5 py-5">
               <p className="text-sm leading-relaxed text-ink-muted">
-                {method.instructions}
+                {method.receipt}
               </p>
             </div>
           </div>

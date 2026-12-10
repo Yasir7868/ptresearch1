@@ -23,8 +23,10 @@ export interface PaymentMethodInfo {
   label: string;
   /** Description shown on the checkout radio card. */
   note: string;
-  /** What happens after the order is placed. */
+  /** How to pay, shown under the method on checkout. */
   instructions: string;
+  /** The line under the method on the order confirmation. */
+  receipt: string;
 }
 
 export const PAYMENT_METHODS: PaymentMethodInfo[] = [
@@ -33,6 +35,7 @@ export const PAYMENT_METHODS: PaymentMethodInfo[] = [
     label: checkoutPage.paymentMethod.label,
     note: checkoutPage.paymentMethod.description,
     instructions: checkoutPage.paymentMethod.afterOrder,
+    receipt: checkoutPage.paymentMethod.receipt,
   },
 ];
 
@@ -69,10 +72,8 @@ export interface DemoOrder {
   /** Adapter-canonical totals captured at submit time. */
   totals: CartTotals;
   /**
-   * The gateway's Checkout Session id, when the order was paid through the
-   * embedded card surface. The confirmation page reconciles against it
-   * (/api/payment/reconcile). Absent on an order placed while no payment
-   * gateway is configured.
+   * The payment handle (`luqra_<transactionid>`) of a paid order. The
+   * confirmation page reconciles against it (/api/payment/reconcile).
    */
   gatewaySessionId?: string;
   /** The stable checkout id the payment was created under. */

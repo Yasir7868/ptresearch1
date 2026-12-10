@@ -63,7 +63,7 @@ RUO framing is a first-class trust element. Strings live in
 
 - **An account with a password is required to order.** `/checkout` shows the
   sign-in / create-account panel to a signed-out visitor, and
-  `/api/payment/embedded-session` returns 401 without a customer session.
+  `/api/payment/luqra/charge` returns 401 without a customer session.
   Accounts: `lib/customers/`, forms `components/account/`, copy and the
   Business Type list `content/account.ts`. Sign in with Google
   (`lib/customers/oauth.ts`) is an alternative to the password, never a way

@@ -3,11 +3,9 @@
 /**
  * PaymentStatus — the confirmation page's payment banner.
  *
- * The customer's browser can reach /order-received before the processor's
- * server-to-server callback has landed, so the page must not infer "paid" from
- * the fact that a redirect happened. This asks /api/payment/reconcile, which
- * answers from the verified callback when one exists and otherwise asks the
- * gateway.
+ * The page must not infer "paid" from the fact that the browser arrived
+ * here. This asks /api/payment/reconcile, which answers from the order row
+ * and the recorded Luqra transaction.
  *
  * Deliberately never says "paid" on its own authority: an unknown or failed
  * status shows the order number and how to reach us instead. Wrong money
@@ -24,7 +22,7 @@ type State =
   | { phase: "pending" }
   | { phase: "unknown" };
 
-/** Statuses the gateway/Stripe use for a settled payment. */
+/** Statuses that mean a settled payment. */
 const PAID = new Set(["paid", "succeeded", "complete", "completed"]);
 /** Statuses that mean "not settled yet", as opposed to failed. */
 const PENDING = new Set(["processing", "pending", "requires_capture", "open"]);

@@ -18,26 +18,22 @@
  *   - 01 shows the account; 02–04 collect shipping, business details (a
  *     required Business Type and an optional EIN / Tax ID) and notes.
  *   - The moment the whole form validates — the Research Use Confirmation and
- *     the terms checkbox included — the processor's embedded card surface
- *     mounts in section 05 (GatewayPayment).
- *     Card data is entered inside the processor's own frame; this site never
- *     sees a card number, and the frame carries its own pay button, so this
- *     form has no submit button of its own.
- *   - While that surface is live, 02–04 are locked behind a disabled fieldset.
- *     The order has been created and priced by then and the processor holds a
- *     session for it; letting the address drift underneath would ship the
- *     parcel somewhere the order does not say. "Edit order details" tears the
- *     session down and unlocks them.
+ *     the terms checkbox included — Luqra's card fields mount in section 05
+ *     (LuqraPayment). Card number, expiry and security code are entered in
+ *     the gateway's own iframes; this site never sees them. The Pay button
+ *     belongs to that component, so this form has no submit of its own.
+ *   - While the card step is live, 02–04 are locked behind a disabled
+ *     fieldset, so the address cannot drift underneath an order that is being
+ *     paid for. "Edit order details" unlocks them.
  *
- * The checkout id handed to the gateway is derived from a fingerprint of the
- * cart (lib/gateway/order.ts). Same cart, same id — so unlocking, editing and
+ * The checkout id is derived from a fingerprint of the cart
+ * (checkout-payload.ts). Same cart, same id — so unlocking, editing and
  * re-arming resumes the same order (the route updates its buyer) rather than
- * creating a second one — and a changed cart mints a new id, so the gateway's
- * idempotency can never return a session priced for a stale basket.
+ * creating a second one — and a changed cart mints a new id.
  *
- * Payment is only reached when the deployment has gateway credentials
- * (`paymentEnabled`). Without them the page says so rather than taking an
- * order it cannot charge.
+ * Payment is only reached when the deployment has Luqra keys (the `luqra`
+ * prop). Without them the page says so rather than taking an order it cannot
+ * charge.
  *
  * Trust graft #4: the live terms checkbox ("I have read and agree to the
  * website terms and conditions") is zod-required — the order cannot be
@@ -77,12 +73,12 @@ import { compliance } from "@/content/compliance";
 import { BUSINESS_TYPES, TAX_ID_PATTERN } from "@/content/account";
 import { signOutAccount } from "@/app/(store)/account/actions";
 import { CardLogos } from "@/components/chrome/CardLogos";
+import { LuqraPayment } from "@/components/checkout/LuqraPayment";
 import {
-  GatewayPayment,
+  cartFingerprint,
   type CheckoutBuyerPayload,
   type SubmittedLinePayload,
-} from "@/components/checkout/GatewayPayment";
-import { cartFingerprint } from "@/lib/gateway/order";
+} from "@/components/checkout/checkout-payload";
 
 import { formatMinor } from "@/components/checkout/money";
 import { FadeIn } from "@/components/motion/FadeIn";
@@ -225,17 +221,21 @@ interface PendingCheckout {
 }
 
 export function CheckoutForm({
-  paymentEnabled,
+  luqra,
   customer,
 }: {
-  /** True when the deployment has gateway credentials. */
-  paymentEnabled: boolean;
+  /**
+   * Luqra's PUBLIC tokenization key and script URL, or null when the
+   * deployment has no Luqra keys — payment is then shown as unavailable.
+   */
+  luqra: { tokenizationKey: string; scriptUrl: string } | null;
   /** The signed-in account placing the order. */
   customer: CheckoutCustomer;
 }) {
   const { items, count, totals, clear } = useCart();
   const ready = useCartReady();
   const router = useRouter();
+  const paymentEnabled = luqra !== null;
 
   // The account's name and business details pre-fill the form; the two
   // confirmations never do.
@@ -253,11 +253,11 @@ export function CheckoutForm({
   const [pending, setPending] = useState<PendingCheckout | null>(null);
   /** Set when the server priced the order differently from the cart. */
   const [repriced, setRepriced] = useState<number | null>(null);
-  /** Details are read-only while the processor holds a session for them. */
+  /** Details are read-only while the card step is live. */
   const locked = pending !== null;
   /** All details valid — the card can mount (or re-mount after an unlock). */
   const formComplete = checkoutSchema.safeParse(values).success;
-  /** Survives going back to step 1, so the same cart keeps its session. */
+  /** Survives unlocking the details, so the same cart keeps its order. */
   const lastCheckout = useRef<{ id: string; number: string; fingerprint: string } | null>(
     null
   );
@@ -268,9 +268,9 @@ export function CheckoutForm({
    * Arming happens HERE rather than in an effect: it is a direct consequence
    * of the edit the customer just made, and running it in an effect would be a
    * cascading render (and is what `react-hooks/set-state-in-effect` objects
-   * to). Validation includes the terms checkbox, so no order row and no
-   * processor session are created until the customer has deliberately
-   * accepted them.
+   * to). Validation includes the terms checkbox, so the card fields do not
+   * appear until the customer has deliberately accepted them. The order row
+   * itself is only written when they press Pay.
    */
   const apply = (next: FormValues, cleared: ErrorKey) => {
     setValues(next);
@@ -313,7 +313,7 @@ export function CheckoutForm({
     data: z.infer<typeof checkoutSchema>
   ): PendingCheckout => {
     // Same cart, same checkout id — editing the address must not create a
-    // second Checkout Session. A changed cart mints a new one.
+    // second order. A changed cart mints a new one.
     const fingerprint = cartFingerprint(items, totals);
     const reuse =
       lastCheckout.current?.fingerprint === fingerprint ? lastCheckout.current : null;
@@ -379,7 +379,7 @@ export function CheckoutForm({
 
   /**
    * Submitting the form is only reachable by pressing Enter in a field — there
-   * is no submit button, because the processor's surface carries its own. It
+   * is no submit button, because the card step carries its own Pay button. It
    * surfaces validation errors for whatever is still missing.
    */
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -400,7 +400,7 @@ export function CheckoutForm({
     setErrors(next);
   };
 
-  /** Payment completed inside the processor's frame. */
+  /** The card was approved (LuqraPayment). */
   const handlePaid = useCallback(
     (result: { sessionId: string; orderKey: string; orderNumber: string }) => {
       if (!pending) return;
@@ -501,11 +501,10 @@ export function CheckoutForm({
 
         <form onSubmit={handleSubmit} noValidate className="hairline-t flex flex-col pt-10">
           {/*
-            Sections 02–04 lock once the card surface is live. The order has
-            been created and priced by then, and the processor is holding a
-            session for it — letting the address drift underneath that would
-            ship the parcel somewhere the order does not say. "Edit details"
-            tears the session down and unlocks them again.
+            Sections 02–04 lock once the card step is live. Letting the
+            address drift underneath an order that is being paid for would
+            ship the parcel somewhere the order does not say. "Edit order
+            details" unlocks them again.
             `display: contents` keeps the fieldset out of the layout; native
             disabling still reaches every control inside it.
           */}
@@ -818,10 +817,10 @@ export function CheckoutForm({
             </Field>
 
             {/*
-              The card itself, in place. No second page and no redirect: the
-              processor's embedded surface mounts here once the details above
-              are complete, and it carries its own pay button, so this form has
-              no submit of its own.
+              The card itself, in place. No second page and no redirect:
+              Luqra's card fields mount here once the details above are
+              complete, with their own Pay button, so this form has no submit
+              of its own.
             */}
             {!paymentEnabled ? (
               <div role="status" className="soft-card px-4 py-4">
@@ -852,15 +851,23 @@ export function CheckoutForm({
                   </p>
                 ) : null}
 
-                <GatewayPayment
-                  checkoutId={pending.checkoutId}
-                  buyer={pending.buyer}
-                  lines={pending.lines}
-                  coupons={totals.appliedCoupons}
-                  expectedTotalMinor={totals.total}
-                  onPaid={handlePaid}
-                  onRepriced={setRepriced}
-                />
+                {/* Keyed on the checkout id: a changed cart is a different
+                    purchase and starts the card step from scratch. */}
+                {luqra ? (
+                  <LuqraPayment
+                    key={pending.checkoutId}
+                    tokenizationKey={luqra.tokenizationKey}
+                    scriptUrl={luqra.scriptUrl}
+                    checkoutId={pending.checkoutId}
+                    buyer={pending.buyer}
+                    lines={pending.lines}
+                    coupons={totals.appliedCoupons}
+                    expectedTotalMinor={totals.total}
+                    currencyMinorUnit={totals.currencyMinorUnit}
+                    onPaid={handlePaid}
+                    onRepriced={setRepriced}
+                  />
+                ) : null}
 
                 <div>
                   <button

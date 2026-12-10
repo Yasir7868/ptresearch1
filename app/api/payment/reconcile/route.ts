@@ -1,30 +1,29 @@
 /**
- * POST /api/payment/reconcile — confirm a Checkout Session from the success page.
+ * POST /api/payment/reconcile — the payment status of a transaction, for the
+ * confirmation page.
  *
- * Callbacks are the source of truth, but they are server-to-server and may not
- * have landed by the time the customer's browser reaches the confirmation
- * page. This asks the gateway directly so the page can state the payment
- * status instead of guessing from the fact that a redirect happened.
+ * A Luqra sale is settled synchronously by the charge route (and, as a safety
+ * net, by the signed webhook), so there is nothing to ask the gateway: the
+ * recorded payment event and the order row are the answer.
  *
- * It answers with the recorded callback when one already exists, and otherwise
- * calls the gateway. Only the payment status is returned — never the raw
- * callback body, which is staff-facing.
+ * Only the payment status is returned — never the raw gateway response, which
+ * is staff-facing.
  */
 
 import { NextResponse } from "next/server";
-import { gateway, gatewayConfigured } from "@/lib/gateway/config";
-import { GatewayApiError } from "@/lib/gateway/server";
+import { luqraConfigured } from "@/lib/luqra/config";
 import { findPaymentBySession } from "@/lib/admin/payments";
+import { getOrderBySession } from "@/lib/orders/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  if (!gatewayConfigured()) {
+  if (!luqraConfigured()) {
     return NextResponse.json({ error: "Payment is not configured." }, { status: 503 });
   }
 
-  let body: { session_id?: string; order_id?: string; order_key?: string };
+  let body: { session_id?: string };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -36,38 +35,17 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "session_id is required." }, { status: 400 });
   }
 
-  // A verified callback already settled this one.
+  // The order row is authoritative; the event record covers the moment
+  // between the sale being recorded and the order being marked.
+  const paid = getOrderBySession(sessionId)?.paymentStatus === "paid";
   const recorded = findPaymentBySession(sessionId);
-  if (recorded) {
-    return NextResponse.json({
-      ok: true,
-      source: "callback",
-      payment_status: recorded.status,
-      status: recorded.status,
-      order_number: recorded.orderNumber ?? null,
-    });
-  }
+  const status = paid ? "paid" : (recorded?.status ?? "unknown");
 
-  try {
-    const result = await gateway().reconcileCheckoutSession({
-      checkout_session_id: sessionId,
-      ...(body.order_id ? { order_id: body.order_id } : {}),
-      ...(body.order_key ? { order_key: body.order_key } : {}),
-    });
-
-    return NextResponse.json({
-      ok: result.ok,
-      source: "gateway",
-      payment_status: result.payment_status,
-      status: result.status,
-      order_number: null,
-    });
-  } catch (error) {
-    const status = error instanceof GatewayApiError ? error.status || 502 : 502;
-    console.error("[payment] reconcile failed", error);
-    return NextResponse.json(
-      { error: "Could not confirm payment status." },
-      { status }
-    );
-  }
+  return NextResponse.json({
+    ok: paid,
+    source: paid ? "order" : recorded ? "event" : "none",
+    payment_status: status,
+    status,
+    order_number: recorded?.orderNumber ?? null,
+  });
 }

@@ -399,6 +399,14 @@ export function getOrderBySession(sessionId: string): OrderRecord | null {
   return row ? hydrate(row) : null;
 }
 
+/** By the human-facing number ("PT-1001"), which is what a processor echoes back. */
+export function getOrderByNumber(orderNumber: string): OrderRecord | null {
+  const row = db()
+    .prepare(`${SELECT} WHERE order_number = ?`)
+    .get(orderNumber) as Record<string, unknown> | undefined;
+  return row ? hydrate(row) : null;
+}
+
 /** A customer's own orders, newest first (the /account order history). */
 export function listOrdersForCustomer(customerId: string, limit = 50): OrderRecord[] {
   const rows = db()
