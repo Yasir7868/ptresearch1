@@ -73,11 +73,19 @@ RUO framing is a first-class trust element. Strings live in
 - **Business Type** is required at registration and on every order; **EIN /
   Tax ID** is offered at checkout and always optional. Both are stored on the
   order with the time the confirmations were accepted.
+- **Nothing is added to the cart automatically** (review of 2026-12). The
+  cart and the stored order hold exactly what the customer added. The gift
+  rules, the cart gift lines and the savings bar were removed; do not bring
+  them back.
 - **No "FREE" promotional wording.** "Free shipping" is allowed.
-- **Nothing is added to the cart automatically, and nothing is sold or given
-  as free or "included"** (review of 2026-12). The cart and the stored order
-  hold exactly what the customer added. The gift rules, the cart gift lines,
-  the savings bar and the sale hero were removed; do not bring them back.
+- **Sale hero — "included", advertisement only** (owner request 2026-12-10).
+  The homepage sale hero and research bar say a Klow Blend and a
+  Bacteriostatic Water are "included with every order"
+  (`redesignHome.heroPromo`, `components/landing/HeroSale.tsx`). Fulfilment
+  packs the bottles; the site adds nothing to a cart or an order. The
+  processor also asked that no items be given as free (review of 2026-12),
+  which an "included" offer may still fall under — set `heroPromo.enabled`
+  to false to take it down.
 - **No gift cards** (review of 2026-12). The page, its nav link and its
   pricing path are gone; the old URLs redirect to `/catalog`. A gift card
   left in a saved cart is dropped on read (`lib/cart.tsx`).

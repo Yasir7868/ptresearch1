@@ -12,8 +12,9 @@
  * ONE ROW ON PHONES. Both lines are too long for a 390px screen and wrapped
  * to two rows (owner request 2026-09-28), so the phone row is a fixed height.
  * - Homepage (owner request 2026-12-01): the whole line runs right-to-left as
- *   a ticker — RUO strip first, then the shipping offers, so nothing is
- *   shortened. The track holds the line twice and slides half its
+ *   a ticker — RUO strip first, then the sale and the shipping offers, so
+ *   nothing is shortened — with a "Shop the sale" pill pinned at the right
+ *   while the sale is on. The track holds the line twice and slides half its
  *   width (.bar-track, globals.css); prefers-reduced-motion parks it at the
  *   start, which is the RUO strip. The hero below repeats the RUO sentence.
  * - Other pages: the two halves of the PT25 line cycle every 4s, fading.
@@ -26,6 +27,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { brandConfig } from "@/content/brand-config";
 import { compliance } from "@/content/compliance";
+import { redesignHome } from "@/content/site-copy";
 import { D1_EASE } from "@/components/motion/FadeIn";
 
 const { coupon, shippingSpeed, freeShipping } = brandConfig.promos;
@@ -33,9 +35,18 @@ const { coupon, shippingSpeed, freeShipping } = brandConfig.promos;
 /** The homepage line: the pinned RUO strip, then the offers that alternate. */
 const HOME_PINNED = compliance.ruoStrip.toUpperCase();
 const SHIPPING_OFFERS = [shippingSpeed.label, freeShipping.label];
-const HOME_PARTS = [HOME_PINNED, ...SHIPPING_OFFERS].map((part) =>
-  part.toUpperCase()
-);
+// While the sale runs (heroPromo.enabled) it leads the offers. The phone row
+// has room for the short form only; the hero under it carries the detail.
+const { heroPromo } = redesignHome;
+const HOME_OFFERS = [
+  ...(heroPromo.enabled ? [heroPromo.barShort] : []),
+  ...SHIPPING_OFFERS,
+].map((part) => part.toUpperCase());
+const HOME_PARTS = [
+  HOME_PINNED,
+  ...(heroPromo.enabled ? [heroPromo.bar] : []),
+  ...SHIPPING_OFFERS,
+].map((part) => part.toUpperCase());
 
 const PROMO_PARTS = [
   `${coupon.badge} · ${coupon.codeLabel} ${coupon.code}`,
@@ -71,7 +82,14 @@ export function AnnouncementBar() {
         className={`${LINE} mx-auto hidden max-w-[1240px] items-center justify-center gap-3 px-6 py-2 md:flex`}
       >
         {isHome ? (
-          <span>{HOME_PARTS.join(" · ")}</span>
+          <>
+            {/* The full sale line needs ~1100px; below xl the short form
+                keeps the bar to one row. */}
+            <span className="hidden xl:inline">{HOME_PARTS.join(" · ")}</span>
+            <span className="xl:hidden">
+              {[HOME_PINNED, ...HOME_OFFERS].join(" · ")}
+            </span>
+          </>
         ) : (
           <>
             <span className="whitespace-nowrap">{PROMO_PARTS[0]}</span>
@@ -88,7 +106,7 @@ export function AnnouncementBar() {
         )}
       </div>
 
-      {/* Phones, homepage: the full line as a ticker */}
+      {/* Phones, homepage: the full line as a ticker + the sale pill */}
       {isHome ? (
         <div className="flex h-9 items-center gap-2 pr-2.5 md:hidden">
           <p className="sr-only">{HOME_PARTS.join(" · ")}</p>
@@ -107,6 +125,14 @@ export function AnnouncementBar() {
               ))}
             </div>
           </div>
+          {heroPromo.enabled ? (
+            <Link
+              href="/catalog"
+              className="shrink-0 rounded-full bg-white px-2.5 py-[5px] text-[10px] font-extrabold tracking-[0.06em] whitespace-nowrap text-navy uppercase hover:text-cobalt"
+            >
+              {heroPromo.cta} <span aria-hidden="true">→</span>
+            </Link>
+          ) : null}
         </div>
       ) : null}
 

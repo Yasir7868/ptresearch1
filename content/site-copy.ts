@@ -324,6 +324,47 @@ export const redesignHome = {
     lotPrefix: 'Lot',
     open: 'Open certificate',
   },
+  /**
+   * Sale hero (owner request 2026-12-10, restoring the 2026-11-30 hero): a
+   * Klow Blend and a Bacteriostatic Water included with every order (worded
+   * "included", never "free": processor requirement). While
+   * `enabled`, the homepage opens on components/landing/HeroSale.tsx and the
+   * research bar names the offer; set it to false and both return to the
+   * standing film hero and bar, untouched.
+   *
+   * THE SITE ADVERTISES THE OFFER AND NOTHING ELSE. Nothing is added to the
+   * cart or to the stored order (processor review 2026-12: no automatically
+   * added items) — the bottles are packed with the shipment by fulfilment.
+   * Size, photo and list price are read from the catalog, not typed here.
+   */
+  heroPromo: {
+    enabled: true,
+    // Keyed by WooCommerce product id, not slug (slugs are editable in the
+    // store). `variationId` picks the size that ships for a variable product.
+    // `name` is the offer's wording; `note` sits under it.
+    gifts: [
+      { productId: 658, name: 'Klow Blend', note: 'KPV · BPC-157 · TB-500 · GHK-Cu' },
+      { productId: 662, variationId: 4625, name: 'Bacteriostatic Water', note: 'USP Grade' },
+    ] as { productId: number; variationId?: number; name: string; note?: string }[],
+    chips: ['Limited-time offer', 'Included with your order', 'No code needed'],
+    // The headline, in the three voices the neon type sets it in: the two
+    // products (gradient, then white), the big gold word, the closing line.
+    // Read together: "Klow Blend + BAC Water — INCLUDED — with every order."
+    headingLead: 'Klow Blend',
+    headingJoin: '+ BAC Water',
+    headingIncluded: 'Included',
+    emphasis: 'with every order',
+    bodyAll: (names: string) => `${names} are included with every order.`,
+    bodyOne: (name: string) => `${name} is included with every order.`,
+    bodyTail: 'Packed with your shipment. For research use only.',
+    cta: 'Shop now',
+    perks: ['Packed with your shipment', 'No code needed'],
+    includedTag: 'INCLUDED',
+    included: 'Included',
+    /** Homepage research bar: the full line (xl+) and the short one. */
+    bar: 'Limited-time offer: Klow Blend + BAC Water included with every order',
+    barShort: 'Klow Blend + BAC Water included',
+  },
   /** Best-seller size line: "70mg · 99.27% purity". */
   cardPurity: (purity: string) => `${purity} purity`,
   certificates: {

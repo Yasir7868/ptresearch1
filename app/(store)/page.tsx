@@ -27,6 +27,7 @@ import { brandConfig } from "@/content/brand-config";
 import { organizationJsonLd } from "@/lib/jsonld";
 import { cn } from "@/lib/utils";
 import { Hero } from "@/components/landing/Hero";
+import { HeroSale, heroSaleGifts } from "@/components/landing/HeroSale";
 import { TrustStrip } from "@/components/landing/TrustStrip";
 import { Marquee } from "@/components/landing/Marquee";
 import { BestSellers } from "@/components/landing/BestSellers";
@@ -88,6 +89,7 @@ function pickFeatured(catalog: Product[]): Product[] {
 
 export default async function Home() {
   const catalog = await getCatalog();
+  const saleGifts = heroSaleGifts(catalog);
 
   return (
     <main
@@ -103,7 +105,14 @@ export default async function Home() {
         }}
       />
 
-      <Hero products={catalog} />
+      {/* The sale hero leads while heroPromo is on and there is a bottle to
+          show; otherwise the standing film hero. It only advertises the
+          offer — nothing is added to the cart. */}
+      {saleGifts.length > 0 ? (
+        <HeroSale gifts={saleGifts} />
+      ) : (
+        <Hero products={catalog} />
+      )}
       <TrustStrip />
       <Marquee />
       <BestSellers products={pickFeatured(catalog)} />
