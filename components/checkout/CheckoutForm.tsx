@@ -228,7 +228,7 @@ export function CheckoutForm({
    * Luqra's PUBLIC tokenization key and script URL, or null when the
    * deployment has no Luqra keys — payment is then shown as unavailable.
    */
-  luqra: { tokenizationKey: string; scriptUrl: string } | null;
+  luqra: { tokenizationKey: string; scriptUrl: string; applePay: boolean } | null;
   /** The signed-in account placing the order. */
   customer: CheckoutCustomer;
 }) {
@@ -858,6 +858,7 @@ export function CheckoutForm({
                     key={pending.checkoutId}
                     tokenizationKey={luqra.tokenizationKey}
                     scriptUrl={luqra.scriptUrl}
+                    applePay={luqra.applePay}
                     checkoutId={pending.checkoutId}
                     buyer={pending.buyer}
                     lines={pending.lines}

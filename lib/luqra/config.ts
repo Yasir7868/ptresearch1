@@ -37,11 +37,32 @@ export function luqraSecurityKey(): string {
   return key;
 }
 
+export interface LuqraBrowserConfig {
+  tokenizationKey: string;
+  scriptUrl: string;
+  /** Offer Apple Pay on the card step. */
+  applePay: boolean;
+}
+
 /** What the browser needs to mount the card fields. Nothing here is secret. */
-export function luqraBrowserConfig(): { tokenizationKey: string; scriptUrl: string } {
+export function luqraBrowserConfig(): LuqraBrowserConfig {
   const tokenizationKey = process.env.LUQRA_TOKENIZATION_KEY;
   if (!tokenizationKey) throw new Error("LUQRA_TOKENIZATION_KEY is not set");
-  return { tokenizationKey, scriptUrl: `${luqraGatewayOrigin()}/token/Collect.js` };
+  return {
+    tokenizationKey,
+    scriptUrl: `${luqraGatewayOrigin()}/token/Collect.js`,
+    applePay: luqraApplePayEnabled(),
+  };
+}
+
+/**
+ * `LUQRA_APPLE_PAY=true` shows the Apple Pay button on the card step. It is a
+ * switch, not a default, because Apple Pay only works once the domain has been
+ * verified in the Luqra merchant panel (README, "Apple Pay"): until then the
+ * card fields should be the only thing Collect.js is asked to draw.
+ */
+export function luqraApplePayEnabled(): boolean {
+  return process.env.LUQRA_APPLE_PAY === "true";
 }
 
 /**

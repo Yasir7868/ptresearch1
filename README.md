@@ -93,6 +93,7 @@ npm run typecheck
 | `LUQRA_TOKENIZATION_KEY` | unset | Luqra: public tokenization key for the card fields. Required with the key above |
 | `LUQRA_WEBHOOK_SIGNING_KEY` | unset | Luqra: verifies `/api/payment/luqra/webhook`. Unset = that route answers 503 |
 | `LUQRA_TEST_MODE` | unset | Luqra: `true` sends every sale as a test (no money moves) |
+| `LUQRA_APPLE_PAY` | unset | Luqra: `true` shows the Apple Pay button on checkout (needs domain verification first) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | Accounts: "Continue with Google". Unset = no button |
 | `BULK_QUOTE_WEBHOOK_URL` | unset | Bulk: where `/bulk` quote requests are POSTed. Unset = logged server-side only |
 | `BULK_QUOTE_WEBHOOK_TOKEN` | unset | Bulk: optional bearer token sent with that POST |
@@ -172,10 +173,33 @@ luqra_<transactionid>` and in `payment_events` under the same id.
 3. Test with `LUQRA_TEST_MODE=true` (or the account in test mode) and the
    gateway's published test cards before taking a live payment.
 
+### Apple Pay
+
+Off by default. Collect.js draws the button above the card fields, only on a
+device and browser that can use Apple Pay, and returns the same kind of
+one-time token as the card fields — so the charge route, the pricing check and
+the order flow are unchanged. The button sits inside the card step, so the
+shipping details, Research Use Confirmation and terms are still required first.
+
+To turn it on:
+
+1. Luqra merchant panel → Settings → Apple Pay: download the **Domain
+   Verification File** and put it, with its exact file name, in
+   `public/.well-known/`. Deploy, and check it opens at
+   `https://<domain>/.well-known/<file name>`.
+2. On the same page, add the site's domain (and `www.` if used) to **Allowed
+   Domains**.
+3. Set `LUQRA_APPLE_PAY=true` and redeploy.
+
+Apple Pay needs a verified `https` domain, so it cannot be tested on
+localhost. It also depends on the merchant account's processor supporting it;
+if the button never appears on an iPhone, ask Luqra. **Not yet verified
+against a live account.**
+
 ### Not built
 
 - **Refunds and voids** are done in the Luqra panel; nothing here calls them.
-- **3-D Secure, Apple Pay, Google Pay** — the gateway supports them through
+- **3-D Secure, Google Pay** — the gateway supports them through
   Collect.js / Gateway.js; this integration does not use them.
 
 ## Order database

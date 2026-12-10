@@ -20,6 +20,13 @@
  * A token is single-use, so every press of Pay mints a fresh one — which is
  * also what makes "declined, try another card" work without remounting.
  *
+ * APPLE PAY (optional, the `applePay` prop). Collect.js draws the button into
+ * `#luqra-applepay` — only on a device and browser that can use it — and hands
+ * back the same kind of one-time token as the card fields, so the charge path
+ * is identical. The Apple Pay sheet shows the amount Collect.js was configured
+ * with, so Collect.js is reconfigured whenever the amount due changes; the
+ * sheet can never show one figure while the server charges another.
+ *
  * The parent keys this component on the checkout id, so a changed cart starts
  * the card step from scratch (new fields, no carried-over order key).
  */
@@ -113,12 +120,15 @@ export function LuqraPayment({
   coupons,
   expectedTotalMinor,
   currencyMinorUnit,
+  applePay = false,
   onPaid,
   onRepriced,
 }: {
   /** Luqra's PUBLIC tokenization key. Not a secret. */
   tokenizationKey: string;
   scriptUrl: string;
+  /** Offer Apple Pay above the card fields (LUQRA_APPLE_PAY). */
+  applePay?: boolean;
   /** Stable per cart state — see checkout-payload.ts `cartFingerprint`. */
   checkoutId: string;
   buyer: CheckoutBuyerPayload;
@@ -151,6 +161,7 @@ export function LuqraPayment({
   const totalMinor = serverTotal ?? expectedTotalMinor;
 
   const orderKeyRef = useRef<string | null>(null);
+  const blockedRef = useRef(false);
   const invalidRef = useRef(invalid);
   // Collect.js holds on to the callbacks it was configured with, so they read
   // the current payload through a ref rather than closing over a stale one.
@@ -188,6 +199,7 @@ export function LuqraPayment({
         // have been charged, so this is not an invitation to try again.
         if (cancelled) return;
         setError(copy.uncertain);
+        blockedRef.current = true;
         setBlocked(true);
         setSubmitting(false);
         return;
@@ -214,7 +226,10 @@ export function LuqraPayment({
         return;
       }
 
-      if (data.uncertain) setBlocked(true);
+      if (data.uncertain) {
+        blockedRef.current = true;
+        setBlocked(true);
+      }
       setError(data.error || copy.failed);
       setSubmitting(false);
     };
@@ -233,9 +248,21 @@ export function LuqraPayment({
     void loadCollectJs(scriptUrl, tokenizationKey)
       .then(() => {
         if (cancelled || !window.CollectJS) return;
+        // (Re)configuring rebuilds the fields empty, so nothing is invalid yet.
+        invalidRef.current = { ccnumber: false, ccexp: false, cvv: false };
+        setInvalid(invalidRef.current);
+        const minorUnit = currencyMinorUnit;
         window.CollectJS.configure({
           variant: "inline",
           paymentType: "cc",
+          ...(applePay
+            ? {
+                // Apple Pay needs to know what it is authorizing.
+                price: (latest.current.totalMinor / 10 ** minorUnit).toFixed(minorUnit),
+                currency: "USD",
+                country: "US",
+              }
+            : {}),
           // Style the inputs explicitly; do not copy styles from this page.
           styleSniffer: "false",
           customCss: {
@@ -267,6 +294,21 @@ export function LuqraPayment({
               title: copy.cvvLabel,
               placeholder: copy.cvvPlaceholder,
             },
+            ...(applePay
+              ? {
+                  applePay: {
+                    selector: "#luqra-applepay",
+                    // Shown on the sheet as "Pay <label>".
+                    totalLabel: brandConfig.name,
+                    type: "buy",
+                    style: {
+                      "button-style": "black",
+                      height: "44px",
+                      "border-radius": "8px",
+                    },
+                  },
+                }
+              : {}),
           },
           fieldsAvailableCallback: () => {
             fieldsShown = true;
@@ -287,8 +329,16 @@ export function LuqraPayment({
             setError(copy.incomplete);
             setSubmitting(false);
           },
-          callback: (response: { token?: string }) => {
+          callback: (response: { token?: string; tokenType?: string }) => {
             if (cancelled) return;
+            if (response?.tokenType === "applePay") {
+              // The sheet was approved without our Pay button being pressed.
+              if (blockedRef.current || !response.token) return;
+              setError("");
+              setSubmitting(true);
+              void charge(response.token);
+              return;
+            }
             if (!response?.token) {
               setError(copy.incomplete);
               setSubmitting(false);
@@ -308,9 +358,10 @@ export function LuqraPayment({
     };
     // The payload is read through `latest`; reconfiguring Collect.js on every
     // parent render would wipe what the customer has typed. `loadAttempt`
-    // re-runs it deliberately.
+    // re-runs it deliberately, and so does a changed amount when Apple Pay is
+    // on, because its sheet shows the amount it was configured with.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scriptUrl, tokenizationKey, loadAttempt]);
+  }, [scriptUrl, tokenizationKey, loadAttempt, applePay, applePay ? totalMinor : 0]);
 
   const pay = () => {
     if (submitting || blocked || !fieldsReady || !window.CollectJS) return;
@@ -357,6 +408,19 @@ export function LuqraPayment({
           <Skeleton className="h-11 w-full" />
         </div>
       )}
+
+      {/* Collect.js draws the Apple Pay button here, and only where the
+          device supports it; with nothing drawn the box takes no space. */}
+      {applePay ? (
+        <div
+          id="luqra-applepay"
+          aria-disabled={submitting || blocked}
+          className={cn(
+            "empty:hidden [&>*]:w-full",
+            (submitting || blocked) && "pointer-events-none opacity-60"
+          )}
+        />
+      ) : null}
 
       {/* Kept in the DOM while loading: Collect.js mounts into these by id. */}
       <div className={cn("grid gap-5 sm:grid-cols-2", !fieldsReady && "sr-only")}>
