@@ -69,7 +69,7 @@ export default async function AccountPage({
           <h1 className="text-[clamp(1.9rem,3.4vw,3rem)]">{accountCopy.title}</h1>
         </div>
         <AuthPanel
-          next="/account"
+          next="/checkout"
           initialMode={mode === "register" ? "register" : "signin"}
           providers={configuredProviders()}
           notice={error ? accountCopy.errors.oauth[error] : undefined}

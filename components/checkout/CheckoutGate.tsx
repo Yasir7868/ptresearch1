@@ -17,6 +17,7 @@ import { cartPage } from "@/content/site-copy";
 import { AuthPanel } from "@/components/account/AuthPanel";
 import type { SocialProviders } from "@/components/account/SocialButtons";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
+import { CouponField } from "@/components/checkout/CouponField";
 import { useCartReady } from "@/components/checkout/useCartReady";
 import { FadeIn } from "@/components/motion/FadeIn";
 
@@ -51,7 +52,8 @@ export function CheckoutGate({ providers }: { providers: SocialProviders }) {
     <FadeIn>
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
         <AuthPanel next="/checkout" initialMode="register" providers={providers} />
-        <OrderSummary />
+        {/* A code entered here stays in the cart through sign-in. */}
+        <OrderSummary coupon={<CouponField variant="checkout" />} />
       </div>
     </FadeIn>
   );

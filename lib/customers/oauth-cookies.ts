@@ -22,6 +22,13 @@ const PENDING_COOKIE = IS_PRODUCTION ? "__Host-pt_signup" : "pt_signup";
 const TX_MAX_AGE = 10 * 60;
 const PENDING_MAX_AGE = 30 * 60;
 
+/**
+ * Where every sign-in lands — email sign-in, account creation, Google, and
+ * finishing a Google sign-up — wherever it was started (owner decision
+ * 2026-12-12). An empty cart there shows the "return to shop" notice.
+ */
+export const AFTER_SIGN_IN = "/checkout";
+
 /** Only ever send people back into this site's own storefront pages. */
 export function safeNext(value: string | null | undefined): string {
   return typeof value === "string" &&

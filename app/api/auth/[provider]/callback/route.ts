@@ -28,7 +28,11 @@ import {
   providerConfigured,
   siteOrigin,
 } from "@/lib/customers/oauth";
-import { takeTransaction, writePendingToken } from "@/lib/customers/oauth-cookies";
+import {
+  AFTER_SIGN_IN,
+  takeTransaction,
+  writePendingToken,
+} from "@/lib/customers/oauth-cookies";
 import { startCustomerSession } from "@/lib/customers/session";
 import { resolveSocialSignIn } from "@/lib/customers/store";
 
@@ -69,11 +73,12 @@ async function handle(provider: string, fields: URLSearchParams): Promise<NextRe
 
   try {
     const profile = await completeAuthorization(transaction, code);
-    const result = resolveSocialSignIn(profile, transaction.next);
+    // Every sign-in lands on checkout — including one begun before that rule.
+    const result = resolveSocialSignIn(profile, AFTER_SIGN_IN);
 
     if (result.kind === "customer") {
       await startCustomerSession(result.customer.id);
-      return go(transaction.next);
+      return go(AFTER_SIGN_IN);
     }
     if (result.kind === "pending") {
       await writePendingToken(result.token);

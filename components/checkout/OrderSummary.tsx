@@ -11,6 +11,7 @@
  * exact parity with /cart and the CartDrawer.
  */
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
 import { checkoutPage } from "@/content/site-copy";
@@ -20,7 +21,15 @@ import { TotalsLedger } from "@/components/checkout/TotalsLedger";
 import { LineMeta } from "@/components/checkout/LineMeta";
 import { hasVerifiedCoa } from "@/components/checkout/coa-lookup";
 
-export function OrderSummary() {
+export function OrderSummary({
+  coupon,
+}: {
+  /**
+   * Coupon entry shown above the totals. Only the signed-out checkout view
+   * passes one; the signed-in checkout form has its own, beside Payment.
+   */
+  coupon?: ReactNode;
+} = {}) {
   const { items, totals } = useCart();
   const mu = totals.currencyMinorUnit;
 
@@ -66,6 +75,8 @@ export function OrderSummary() {
             </li>
           ))}
         </ul>
+
+        {coupon ? <div className="hairline-t px-5 py-4">{coupon}</div> : null}
 
         <div className="hairline-t px-5 py-4">
           <TotalsLedger totals={totals} />

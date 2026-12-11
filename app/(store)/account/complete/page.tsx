@@ -36,7 +36,7 @@ async function loadPending(): Promise<PendingSignup | null> {
 }
 
 export default async function CompleteAccountPage() {
-  if (await readCustomerSession()) redirect("/account");
+  if (await readCustomerSession()) redirect("/checkout");
   const pending = await loadPending();
   if (!pending) redirect("/account?error=signup_expired");
 

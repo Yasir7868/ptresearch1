@@ -38,7 +38,11 @@ import {
   accountCopy,
 } from "@/content/account";
 import { compliance } from "@/content/compliance";
-import { clearPendingToken, readPendingToken } from "@/lib/customers/oauth-cookies";
+import {
+  AFTER_SIGN_IN,
+  clearPendingToken,
+  readPendingToken,
+} from "@/lib/customers/oauth-cookies";
 
 const { errors } = accountCopy;
 const WINDOW_MS = 10 * 60 * 1000;
@@ -144,7 +148,7 @@ export async function registerAccount(
     return unexpected(err);
   }
 
-  redirect(safeNext(field(formData, "next")));
+  redirect(AFTER_SIGN_IN);
 }
 
 export async function signInAccount(
@@ -173,7 +177,7 @@ export async function signInAccount(
     return unexpected(err);
   }
 
-  redirect(safeNext(field(formData, "next")));
+  redirect(AFTER_SIGN_IN);
 }
 
 const CompleteSchema = z.object({
@@ -217,7 +221,6 @@ export async function completeSocialAccount(
     return fail(Object.values(fieldErrors)[0] ?? errors.generic, fieldErrors);
   }
 
-  let next: string;
   try {
     const result = completeSocialSignup(token, {
       firstName: parsed.data.firstName,
@@ -225,7 +228,6 @@ export async function completeSocialAccount(
       businessType: parsed.data.businessType,
       taxId: parsed.data.taxId || undefined,
     });
-    next = result.next;
     await clearPendingToken();
     await startCustomerSession(result.customer.id);
   } catch (err) {
@@ -235,7 +237,7 @@ export async function completeSocialAccount(
     return unexpected(err);
   }
 
-  redirect(safeNext(next));
+  redirect(AFTER_SIGN_IN);
 }
 
 export async function signOutAccount(formData: FormData): Promise<void> {

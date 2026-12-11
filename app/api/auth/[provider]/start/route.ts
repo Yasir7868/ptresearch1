@@ -19,7 +19,7 @@ import {
   providerConfigured,
   siteOrigin,
 } from "@/lib/customers/oauth";
-import { safeNext, writeTransaction } from "@/lib/customers/oauth-cookies";
+import { AFTER_SIGN_IN, writeTransaction } from "@/lib/customers/oauth-cookies";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,7 +41,8 @@ export async function GET(
   }
 
   const query = new URL(request.url).searchParams;
-  const next = safeNext(query.get("next"));
+  // Every sign-in lands on checkout, whatever page started it.
+  const next = AFTER_SIGN_IN;
 
   const host = (request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "")
     .split(",")[0]!
