@@ -83,6 +83,7 @@ import {
 import { formatMinor } from "@/components/checkout/money";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { OrderSummary } from "@/components/checkout/OrderSummary";
+import { CouponField } from "@/components/checkout/CouponField";
 import { US_STATES } from "@/components/checkout/us-states";
 import { useCartReady } from "@/components/checkout/useCartReady";
 import {
@@ -709,6 +710,17 @@ export function CheckoutForm({
             </Field>
           </section>
           </fieldset>
+
+          {/*
+            Coupon — a WooCommerce coupon code (WP admin → Marketing →
+            Coupons). Locked with the details while the card step is live: a
+            new code changes the total of an order already being paid for.
+            "Edit order details" unlocks it. The server looks every code up
+            again before charging (lib/orders/price.ts).
+          */}
+          <div className="hairline-t py-6">
+            <CouponField variant="checkout" disabled={locked || placing} />
+          </div>
 
           {/* 05 — Payment method */}
           <section className="hairline-t flex flex-col gap-5 py-10">

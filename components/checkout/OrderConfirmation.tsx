@@ -37,6 +37,7 @@ function ledgerTotals(order: OrderRecord): CartTotals {
     currencyMinorUnit: order.currencyMinorUnit,
     appliedCoupons: order.coupons,
     blockedCoupons: [],
+    unmetCoupons: [],
     bulkUnits: order.bulkUnits,
     bulkTier: order.bulkTier
       ? { code: order.bulkTier, percentOff: 0 }

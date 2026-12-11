@@ -12,12 +12,10 @@
  * /cart/ page (content/site-copy.ts → cartPage).
  */
 
-import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeftIcon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCart, type CartItem } from "@/lib/cart";
 import { cartPage } from "@/content/site-copy";
@@ -28,6 +26,7 @@ import { formatMinor } from "@/components/checkout/money";
 import { TotalsLedger } from "@/components/checkout/TotalsLedger";
 import { LineMeta } from "@/components/checkout/LineMeta";
 import { FreeShippingProgress } from "@/components/checkout/FreeShippingProgress";
+import { CouponField } from "@/components/checkout/CouponField";
 import { useCartReady } from "@/components/checkout/useCartReady";
 import { hasVerifiedCoa } from "@/components/checkout/coa-lookup";
 
@@ -119,89 +118,6 @@ function RemoveButton({ item }: { item: CartItem }) {
     >
       <XIcon className="size-4" />
     </button>
-  );
-}
-
-function CouponForm() {
-  const { totals, applyCoupon, removeCoupon } = useCart();
-  const [code, setCode] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [applying, setApplying] = useState(false);
-
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const trimmed = code.trim();
-    if (!trimmed || applying) return;
-    setApplying(true);
-    applyCoupon(trimmed)
-      .then(() => {
-        track("coupon_applied", { code: trimmed.toUpperCase() });
-        setCode("");
-        setError(null);
-      })
-      .catch((err: unknown) => {
-        setError(
-          err instanceof Error ? err.message : cartPage.couponNotFound(trimmed)
-        );
-      })
-      .finally(() => setApplying(false));
-  };
-
-  return (
-    <div>
-      <form onSubmit={onSubmit} className="flex gap-2">
-        <label htmlFor="coupon-code" className="sr-only">
-          {cartPage.couponPlaceholder}
-        </label>
-        <Input
-          id="coupon-code"
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value);
-            if (error) setError(null);
-          }}
-          placeholder={cartPage.couponPlaceholder}
-          autoComplete="off"
-          className="data-num h-9 uppercase placeholder:normal-case"
-          aria-invalid={error ? true : undefined}
-        />
-        <Button
-          type="submit"
-          variant="outline"
-          className="h-9 shrink-0 px-4"
-          disabled={applying || code.trim().length === 0}
-        >
-          {cartPage.applyCoupon}
-        </Button>
-      </form>
-
-      {error && (
-        <p role="alert" className="mt-2 text-[13px] text-destructive">
-          {error}
-        </p>
-      )}
-
-      {totals.appliedCoupons.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {totals.appliedCoupons.map((c) => (
-            <li
-              key={c}
-              className="batch-id inline-flex items-center gap-1.5 rounded-full border border-hairline bg-bg px-2.5 py-1 text-ink"
-            >
-              {c}
-              <button
-                type="button"
-                aria-label={`Remove coupon ${c}`}
-                className="text-ink-muted transition-colors hover:text-ink"
-                onClick={() => void removeCoupon(c)}
-              >
-                <XIcon className="size-3" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 
@@ -334,7 +250,7 @@ export function CartView() {
         <aside aria-label={cartPage.total} className="plate lg:sticky lg:top-24">
           <div className="plate-field">
             <div className="flex flex-col gap-6 px-5 py-5">
-              <CouponForm />
+              <CouponField variant="cart" />
               <FreeShippingProgress totals={totals} />
               <TotalsLedger totals={totals} />
 

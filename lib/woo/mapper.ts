@@ -432,6 +432,7 @@ export function mapProduct(
     categorySlug: category?.categorySlug ?? "all-compounds",
     categoryName: category?.categoryName ?? "All Compounds",
     secondaryCategories: category?.secondarySlugs ?? [],
+    wooCategoryIds: (raw.categories ?? []).map((c) => c.id).filter((id) => id > 0),
     kind,
     priceMinor,
     regularPriceMinor,

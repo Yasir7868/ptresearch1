@@ -141,7 +141,10 @@ export async function prepareCheckoutOrder(
   }
 
   // Price from source. Nothing the browser said about money is used.
-  const { lines, totals } = await priceSubmittedCart(body.lines, body.coupons ?? []);
+  const { lines, totals } = await priceSubmittedCart(body.lines, body.coupons ?? [], {
+    id: customer.id,
+    email: customer.email,
+  });
 
   let order: OrderRecord;
   if (existing && sameBasket(existing, lines, totals)) {

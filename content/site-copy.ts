@@ -580,6 +580,25 @@ export const cartPage = {
   applyCoupon: 'Apply Coupon',
   /** WooCommerce notice for an unknown code (live, 2026-09-17). */
   couponNotFound: (code: string) => `Coupon "${code.toLowerCase()}" cannot be applied because it does not exist.`,
+  /**
+   * The rest of WooCommerce's coupon notices, for codes created in WP admin
+   * (lib/coupons/woo.ts checks them; lib/totals.ts reports the cart ones).
+   */
+  couponErrors: {
+    expired: (code: string) => `Coupon "${code.toLowerCase()}" has expired.`,
+    usageLimit: (code: string) => `Usage limit for coupon "${code.toLowerCase()}" has been reached.`,
+    notYours: (code: string) => `Sorry, it seems the coupon "${code.toLowerCase()}" is not yours.`,
+    minSpend: (amount: string) => `The minimum spend for this coupon is ${amount}.`,
+    maxSpend: (amount: string) => `The maximum spend for this coupon is ${amount}.`,
+    notApplicable: 'Sorry, this coupon is not applicable to the products in your cart.',
+    alreadyApplied: 'Coupon code already applied!',
+    individualUse: (code: string) =>
+      `Coupon "${code.toLowerCase()}" cannot be used together with other coupons.`,
+    unavailable: 'We could not check that coupon right now. Please try again in a moment.',
+    tooMany: 'Too many coupon attempts. Please wait a minute and try again.',
+  },
+  /** Beside a code still in the cart that the cart no longer qualifies for. */
+  couponNotApplied: (code: string, reason: string) => `${code} is not applied: ${reason}`,
   continueShopping: 'Continue Shopping',
   subtotal: 'Subtotal',
   shipment: 'Shipment',

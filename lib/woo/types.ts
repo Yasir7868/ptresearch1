@@ -187,6 +187,12 @@ export interface Product {
   categoryName: string;
   /** Additional category slugs this product also appears under. */
   secondaryCategories: string[];
+  /**
+   * WooCommerce product_cat term ids, as the Store API reports them. Only
+   * coupon restrictions read these (lib/coupons/woo.ts); the site's own
+   * navigation uses the slugs above.
+   */
+  wooCategoryIds: number[];
   kind: "simple" | "variable";
   /** For variable products, the minimum (starting) price in minor units. */
   priceMinor: number;

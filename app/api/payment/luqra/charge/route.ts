@@ -123,6 +123,7 @@ export async function POST(request: Request) {
       currencyMinorUnit: totals.currencyMinorUnit,
       appliedCoupons: totals.appliedCoupons,
       blockedCoupons: totals.blockedCoupons,
+      unmetCoupons: totals.unmetCoupons,
       bulkUnits: totals.bulkUnits,
       bulkTier: totals.bulkTier,
     },

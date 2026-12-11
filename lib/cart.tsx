@@ -41,10 +41,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { brandConfig } from "@/content/brand-config";
 import { cartPage } from "@/content/site-copy";
 import { bulkCopy } from "@/content/bulk";
-import { computeTotals, EMPTY_TOTALS as SHARED_EMPTY_TOTALS } from "@/lib/totals";
+import {
+  builtinCoupon,
+  computeTotals,
+  couponCartProblem,
+  EMPTY_TOTALS as SHARED_EMPTY_TOTALS,
+  normalizeCouponCode,
+  parseCouponRule,
+  type CouponRule,
+} from "@/lib/totals";
 
 // ---------------------------------------------------------------------------
 // Data types
@@ -144,6 +151,12 @@ export interface CartTotals {
    */
   blockedCoupons: string[];
   /**
+   * Codes still in the cart that this cart does not qualify for (minimum
+   * spend, no eligible product), with WooCommerce's reason. Not in
+   * `appliedCoupons`; they apply again once the cart qualifies.
+   */
+  unmetCoupons: { code: string; reason: string }[];
+  /**
    * Discountable units in the cart — what the bulk ladder counts
    * (content/bulk.ts).
    */
@@ -196,6 +209,13 @@ export interface CartAdapter {
 
   /** Empty the cart (items and coupons). */
   clear(): Promise<CartSnapshot>;
+
+  /**
+   * Optional: re-check state the backend may have changed since it was saved
+   * (a coupon edited or expired in WP admin). Called once after `load()`, so
+   * hydration is never held up by the network.
+   */
+  refresh?(): Promise<CartSnapshot>;
 }
 
 // ---------------------------------------------------------------------------
@@ -203,7 +223,10 @@ export interface CartAdapter {
 // ---------------------------------------------------------------------------
 
 const LS_ITEMS_KEY = "ptresearch__cart_v1";
-const LS_COUPONS_KEY = "ptresearch__cart_coupons_v1";
+/** v2 holds whole CouponRules (WooCommerce coupons); v1 held bare codes. */
+const LS_COUPONS_KEY = "ptresearch__cart_coupons_v2";
+const LS_COUPONS_V1_KEY = "ptresearch__cart_coupons_v1";
+const COUPON_ENDPOINT = "/api/coupons";
 
 const canUseStorage = typeof window !== "undefined";
 
@@ -241,10 +264,57 @@ const readItems = (): CartItem[] => {
     : [];
 };
 
-const readCoupons = (): string[] => {
-  const parsed = readJSON<unknown>(LS_COUPONS_KEY, []);
-  return Array.isArray(parsed) ? (parsed as string[]) : [];
+const readCoupons = (): CouponRule[] => {
+  const parsed = readJSON<unknown>(LS_COUPONS_KEY, null);
+  if (Array.isArray(parsed)) {
+    return parsed
+      .map(parseCouponRule)
+      .filter((r): r is CouponRule => r !== null);
+  }
+  // A cart saved before WooCommerce coupons: only PT25 could be in it.
+  const legacy = readJSON<unknown>(LS_COUPONS_V1_KEY, []);
+  return Array.isArray(legacy)
+    ? legacy
+        .map((c) => (typeof c === "string" ? builtinCoupon(c) : null))
+        .filter((r): r is CouponRule => r !== null)
+    : [];
 };
+
+/**
+ * Ask the server for a code's rule. Rejects with a UI-safe Error; `invalid`
+ * is true when the code itself was refused (as opposed to the lookup failing),
+ * which is what lets a background refresh tell "drop it" from "try later".
+ */
+class CouponLookupError extends Error {
+  constructor(
+    message: string,
+    readonly invalid: boolean
+  ) {
+    super(message);
+    this.name = "CouponLookupError";
+  }
+}
+
+async function fetchCouponRule(code: string): Promise<CouponRule> {
+  let res: Response;
+  try {
+    res = await fetch(COUPON_ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+  } catch {
+    throw new CouponLookupError(cartPage.couponErrors.unavailable, false);
+  }
+  const data = (await res.json().catch(() => ({}))) as { rule?: unknown; error?: string };
+  const rule = res.ok ? parseCouponRule(data.rule) : null;
+  if (rule) return rule;
+  const invalid = res.status === 422;
+  throw new CouponLookupError(
+    data.error || (invalid ? cartPage.couponNotFound(code) : cartPage.couponErrors.unavailable),
+    invalid
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Line identity
@@ -286,8 +356,8 @@ export function itemKey(input: {
  */
 const computeLocalTotals = (
   items: CartItem[],
-  appliedCoupons: string[]
-): CartTotals => computeTotals(items, appliedCoupons);
+  coupons: CouponRule[]
+): CartTotals => computeTotals(items, coupons);
 
 const snapshot = (): CartSnapshot => {
   const items = readItems();
@@ -370,38 +440,75 @@ export class LocalStorageCartAdapter implements CartAdapter {
     return Promise.resolve(snapshot());
   }
 
-  applyCoupon(code: string): Promise<CartSnapshot> {
-    const normalized = code.trim().toUpperCase();
-    if (normalized !== brandConfig.promos.coupon.code) {
-      return Promise.reject(new Error(cartPage.couponNotFound(code.trim())));
-    }
+  /**
+   * Look the code up in WooCommerce (via /api/coupons), then check it against
+   * this cart the way WooCommerce's cart would, so a code that cannot apply is
+   * refused with a reason instead of sitting in the cart discounting nothing.
+   */
+  async applyCoupon(code: string): Promise<CartSnapshot> {
+    const normalized = normalizeCouponCode(code);
+    const errors = cartPage.couponErrors;
+    if (!normalized) throw new Error(cartPage.couponNotFound(code));
+
+    const current = readCoupons();
+    if (current.some((c) => c.code === normalized)) throw new Error(errors.alreadyApplied);
+
     // Promo codes do not apply to bulk orders — say so at entry rather than
     // accepting the code and quietly discounting nothing.
-    const { bulkUnits, bulkTier } = snapshot().totals;
-    if (bulkTier) {
-      return Promise.reject(
-        new Error(bulkCopy.cart.couponBlocked(normalized, bulkUnits))
-      );
+    const { items, totals } = snapshot();
+    if (totals.bulkTier) {
+      throw new Error(bulkCopy.cart.couponBlocked(normalized, totals.bulkUnits));
     }
-    const coupons = readCoupons();
-    if (!coupons.includes(normalized)) {
-      writeJSON(LS_COUPONS_KEY, [...coupons, normalized]);
-    }
-    return Promise.resolve(snapshot());
+
+    const rule = await fetchCouponRule(normalized);
+
+    const solo = current.find((c) => c.individualUse);
+    if (solo) throw new Error(errors.individualUse(solo.code));
+
+    const problem = couponCartProblem(rule, items, totals.currencyMinorUnit);
+    if (problem) throw new Error(problem);
+
+    // An individual-use coupon replaces whatever was there, as in WooCommerce.
+    writeJSON(LS_COUPONS_KEY, rule.individualUse ? [rule] : [...current, rule]);
+    return snapshot();
   }
 
   removeCoupon(code: string): Promise<CartSnapshot> {
-    const normalized = code.trim().toUpperCase();
+    const normalized = normalizeCouponCode(code);
     writeJSON(
       LS_COUPONS_KEY,
-      readCoupons().filter((c) => c !== normalized)
+      readCoupons().filter((c) => c.code !== normalized)
     );
     return Promise.resolve(snapshot());
+  }
+
+  /**
+   * Re-fetch every stored coupon. One WooCommerce has since refused (expired,
+   * used up, deleted) is dropped; one that could not be checked is kept as it
+   * was — the payment route checks again either way.
+   */
+  async refresh(): Promise<CartSnapshot> {
+    const stored = readCoupons();
+    if (stored.length === 0) return snapshot();
+    const next: CouponRule[] = [];
+    for (const rule of stored) {
+      try {
+        next.push(await fetchCouponRule(rule.code));
+      } catch (error) {
+        if (!(error instanceof CouponLookupError && error.invalid)) next.push(rule);
+      }
+    }
+    // Only write if the cart's coupons were not changed while we were asking.
+    if (JSON.stringify(readCoupons()) === JSON.stringify(stored)) {
+      writeJSON(LS_COUPONS_KEY, next);
+    }
+    return snapshot();
   }
 
   clear(): Promise<CartSnapshot> {
     writeJSON(LS_ITEMS_KEY, []);
     writeJSON(LS_COUPONS_KEY, []);
+    writeJSON(LS_COUPONS_V1_KEY, []);
     return Promise.resolve(snapshot());
   }
 }
@@ -466,9 +573,16 @@ export function CartProvider({
 
   // Hydrate from the backing store on mount.
   useEffect(() => {
-    adapterRef.current
+    const adapterNow = adapterRef.current;
+    adapterNow
       .load()
-      .then(setSnap)
+      .then((loaded) => {
+        setSnap(loaded);
+        return adapterNow.refresh?.();
+      })
+      .then((refreshed) => {
+        if (refreshed) setSnap(refreshed);
+      })
       .catch(() => {
         // Hydration failed — start empty; the next mutation writes clean state.
       });

@@ -21,7 +21,14 @@
 import "server-only";
 import { getCatalog } from "@/lib/woo/catalog";
 import type { Product } from "@/lib/woo/types";
-import { computeTotals, isKnownCoupon, type Totals } from "@/lib/totals";
+import {
+  computeTotals,
+  normalizeCouponCode,
+  type CouponRule,
+  type Totals,
+} from "@/lib/totals";
+import { lookupCoupon, type CouponCustomer } from "@/lib/coupons/woo";
+import { cartPage } from "@/content/site-copy";
 
 /** One line as the browser submits it — references and quantity only. */
 export interface SubmittedLine {
@@ -115,7 +122,8 @@ function priceCatalogLine(line: SubmittedLine, product: Product): PricedOrderLin
  */
 export async function priceSubmittedCart(
   lines: SubmittedLine[],
-  submittedCoupons: string[] = []
+  submittedCoupons: string[] = [],
+  customer: CouponCustomer | null = null
 ): Promise<PricedCart> {
   if (!Array.isArray(lines) || lines.length === 0) {
     throw new PricingError("Your cart is empty.");
@@ -133,11 +141,25 @@ export async function priceSubmittedCart(
     priced.push(priceCatalogLine(line, product));
   }
 
-  // Only codes this store actually honours survive; the totals module then
-  // decides whether they apply at all (bulk orders refuse promo codes).
-  const coupons = submittedCoupons
-    .map((c) => c.trim().toUpperCase())
-    .filter((c, i, all) => isKnownCoupon(c) && all.indexOf(c) === i);
+  // Every code is looked up in WooCommerce again, fresh, against this
+  // account — the rule the browser priced with is not trusted. A code that no
+  // longer holds (expired, used up, not this customer's) stops the order with
+  // WooCommerce's reason, rather than quietly charging a different total.
+  // The totals module then decides whether each applies to this cart at all
+  // (minimum spend, eligible products; bulk orders refuse promo codes).
+  const codes = submittedCoupons
+    .map(normalizeCouponCode)
+    .filter((c, i, all) => c.length > 0 && all.indexOf(c) === i);
+  const coupons: CouponRule[] = [];
+  for (const code of codes) {
+    const found = await lookupCoupon(code, { customer, fresh: true });
+    if (!found.ok) throw new PricingError(found.reason);
+    coupons.push(found.rule);
+  }
+  const solo = coupons.find((c) => c.individualUse);
+  if (solo && coupons.length > 1) {
+    throw new PricingError(cartPage.couponErrors.individualUse(solo.code));
+  }
 
   const totals = computeTotals(
     priced.map((l) => ({
@@ -145,6 +167,8 @@ export async function priceSubmittedCart(
       // its strengths (lib/bulk.ts). Dropping it here would silently price
       // every order at full price no matter how many units were bought.
       productId: l.productId,
+      // Coupons restricted to particular sizes match on the variation id.
+      variationId: l.variationId,
       price: l.unitPriceMinor,
       qty: l.qty,
       excludedFromCoupons: l.excludedFromCoupons,

@@ -13,7 +13,7 @@
 import type { CartTotals } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { formatMinor } from "@/components/checkout/money";
-import { checkoutPage } from "@/content/site-copy";
+import { cartPage, checkoutPage } from "@/content/site-copy";
 import { bulkCopy } from "@/content/bulk";
 
 export function TotalsLedger({
@@ -71,6 +71,13 @@ export function TotalsLedger({
           {bulkCopy.cart.couponDormant(totals.blockedCoupons.join(", "))}
         </p>
       )}
+
+      {/* A code in the cart that this cart does not qualify for (yet). */}
+      {totals.unmetCoupons?.map((c) => (
+        <p key={c.code} className="text-xs text-ink-muted">
+          {cartPage.couponNotApplied(c.code, c.reason)}
+        </p>
+      ))}
 
       <div className="flex justify-between gap-4">
         <dt className="text-ink-muted">{checkoutPage.shipping}</dt>
