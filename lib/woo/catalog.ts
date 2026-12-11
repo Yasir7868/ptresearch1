@@ -97,7 +97,18 @@ async function fetchVariationPrices(
 
 const CATEGORY_ORDER = new Map(CATEGORIES.map((c, i) => [c.slug, i]));
 
+/**
+ * Products that lead the catalog, in this order (owner request 2026-12-11):
+ * GLP3-RT, GLP1-SM, then the Glow blend. Keyed by product id, which a slug
+ * edit in WooCommerce cannot change. Everything else follows by category,
+ * then name.
+ */
+const PINNED_FIRST = new Map([630, 1022, 1849].map((id, i) => [id, i]));
+
 function byCategoryThenName(a: Product, b: Product): number {
+  const ap = PINNED_FIRST.get(a.productId) ?? PINNED_FIRST.size;
+  const bp = PINNED_FIRST.get(b.productId) ?? PINNED_FIRST.size;
+  if (ap !== bp) return ap - bp;
   const ai = CATEGORY_ORDER.get(a.categorySlug) ?? CATEGORIES.length;
   const bi = CATEGORY_ORDER.get(b.categorySlug) ?? CATEGORIES.length;
   if (ai !== bi) return ai - bi;
@@ -109,8 +120,8 @@ function byCategoryThenName(a: Product, b: Product): number {
 // ---------------------------------------------------------------------------
 
 /**
- * The full mapped, categorized, variation-priced catalog, sorted by category
- * order then display name. Memoized per request via React cache().
+ * The full mapped, categorized, variation-priced catalog: the pinned products
+ * first, then by category order and display name. Memoized per request via React cache().
  */
 export const getCatalog = cache(async (): Promise<Product[]> => {
   const raw = (await getProducts()).filter(isListable);

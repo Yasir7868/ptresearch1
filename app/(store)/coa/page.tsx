@@ -49,6 +49,7 @@ export default async function CoaPage() {
       image: p?.images[0]?.src ?? row.image,
       purityUrl,
       purityParts: row.purityParts,
+      puritySizes: row.puritySizes,
       endotoxinUrl: row.endotoxinUrl,
       product: p
         ? {

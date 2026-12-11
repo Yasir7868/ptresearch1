@@ -45,11 +45,13 @@ import { ProductCard } from "./ProductCard";
 import { UrlQuerySync } from "./UrlQuerySync";
 import { purityValue } from "./format";
 
-type SortKey = "name-asc" | "price-asc" | "price-desc" | "purity-desc";
+type SortKey = "default" | "name-asc" | "price-asc" | "price-desc" | "purity-desc";
 
 // Price sorts use the live WooCommerce labels; name and purity sorts have no
 // live counterpart and follow the same "Sort by …" pattern.
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
+  // The catalog's own order (lib/woo/catalog.ts): pinned products first.
+  { value: "default", label: catalogPage.sortDefault },
   { value: "name-asc", label: "Sort by name" },
   { value: "price-asc", label: catalogPage.sortByPriceAsc },
   { value: "price-desc", label: catalogPage.sortByPriceDesc },
@@ -58,7 +60,7 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 
 export function FilterGrid({ products }: { products: Product[] }) {
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortKey>("name-asc");
+  const [sort, setSort] = useState<SortKey>("default");
   const reduced = useReducedMotion();
 
   const filtered = useMemo(() => {
@@ -73,6 +75,8 @@ export function FilterGrid({ products }: { products: Product[] }) {
     }
     const sorted = [...list];
     switch (sort) {
+      case "default":
+        break;
       case "name-asc":
         sorted.sort((a, b) => a.displayName.localeCompare(b.displayName));
         break;

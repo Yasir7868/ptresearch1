@@ -14,6 +14,12 @@
  *   then offers one tab per compound, so every component is in view, not just
  *   the one on page 1. Check the page numbers against the PDF itself.
  *
+ * - `puritySizes` lists a sized product's purity certificates, one per vial
+ *   size, each with its own lot number. The panel shows the certificate of
+ *   the size picked in its Size picker (the first one until a size is
+ *   picked), and the page search finds the row by any of the lot numbers.
+ *   `size` must match the catalog's size term ("20mg").
+ *
  * Every PDF is self-hosted under /coas/ (GLP files renamed to coded form).
  * A button must open that product's own report, so a row links an endotoxin
  * file only when the file is for that product. Removed 2026-12 for that
@@ -32,6 +38,15 @@ export interface CoaListEntry {
   endotoxinUrl?: string;
   image?: string;
   purityParts?: CoaPart[];
+  puritySizes?: CoaSizeCert[];
+}
+
+export interface CoaSizeCert {
+  /** Vial size as the catalog names it, e.g. "20mg". */
+  size: string;
+  url: string;
+  /** Lot number printed on the certificate. */
+  batch: string;
 }
 
 export interface CoaPart {
@@ -42,7 +57,20 @@ export interface CoaPart {
 }
 
 export const coaList: CoaListEntry[] = [
-  { name: "GLP3-RT", productId: 630, endotoxinUrl: "/coas/PTR-4311595-GLP3-RT-Endotoxin.pdf" },
+  {
+    name: "GLP3-RT",
+    productId: 630,
+    // One purity certificate per vial size. 10mg is the coa-map.json record
+    // (analysis 07/11/2026); 20/30/50mg were supplied 2026-12-11 (analysis
+    // 12/04/2026).
+    puritySizes: [
+      { size: "10mg", url: "/coas/PTR-2117436-P-GLP3-RT-purity.pdf", batch: "PTR-2117436-P" },
+      { size: "20mg", url: "/coas/DPS-1806520-GLP3-RT-20mg-purity.pdf", batch: "DPS-1806520" },
+      { size: "30mg", url: "/coas/DPS-1112357-GLP3-RT-30mg-purity.pdf", batch: "DPS-1112357" },
+      { size: "50mg", url: "/coas/DPS-9731978-GLP3-RT-50mg-purity.pdf", batch: "DPS-9731978" },
+    ],
+    endotoxinUrl: "/coas/PTR-4311595-GLP3-RT-Endotoxin.pdf",
+  },
   { name: "GLP1-SM", productId: 1022, endotoxinUrl: "/coas/PTR-4193082-GLP1-SM-Endotoxin.pdf" },
   { name: "GLP2-TZ", productId: 638, endotoxinUrl: "/coas/PTR-2715732-GLP2-TZ-Endotoxin.pdf" },
   { name: "BPC-157", productId: 654, endotoxinUrl: "/coas/PTR-3664990-BPC-157-Endotoxin.pdf" },

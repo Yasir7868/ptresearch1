@@ -465,6 +465,8 @@ export const catalogPage = {
   addToCart: 'Add to cart',
   selectOptions: 'Select options',
   readMore: 'Read more',
+  // WooCommerce's own label for the store's default order.
+  sortDefault: 'Default sorting',
   sortByPriceAsc: 'Sort by price: low to high',
   sortByPriceDesc: 'Sort by price: high to low',
   /** WooCommerce result count on the live category archives. */
@@ -514,6 +516,8 @@ export const coaPage = {
   selectedDocumentLabel: 'Selected Document',
   compoundsLabel: 'Compounds in this blend',
   sizeLabel: 'Size',
+  // Shown under the size picker of a product with one certificate per size.
+  sizeCertificateNote: 'Each size has its own certificate. Select a size to view it.',
   priceLabel: 'Price',
   addToCart: 'Add to Cart',
   selectSize: 'Select a Size',

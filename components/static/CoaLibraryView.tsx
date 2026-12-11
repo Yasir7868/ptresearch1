@@ -56,6 +56,11 @@ export interface CoaItem {
    * compounds and the page each report starts on. The panel shows one tab each.
    */
   purityParts?: { name: string; page: number }[];
+  /**
+   * A sized product with one purity certificate per vial size. The panel
+   * shows the certificate of the size picked (the first until one is picked).
+   */
+  puritySizes?: { size: string; url: string; batch: string }[];
   /** Absent → the row shows only the Purity button, as live. */
   endotoxinUrl?: string;
   /** Absent when the store no longer sells the product. */
@@ -63,6 +68,9 @@ export interface CoaItem {
 }
 
 type DocType = "purity" | "endotoxin";
+
+/** "20 mg" and "20mg" are the same size. */
+const sizeKey = (size: string) => size.replace(/\s+/g, "").toLowerCase();
 
 // ---------------------------------------------------------------------------
 // List row
@@ -150,7 +158,17 @@ function CertificateModal({
   const selected = sizes.find((v) => v.size === size);
   const needsSize = sizes.length > 0 && !selected;
 
-  const pdfUrl = (doc === "endotoxin" && item.endotoxinUrl) || item.purityUrl;
+  // One purity certificate per size: the picked size's, else the first.
+  const sizeCerts = (doc === "purity" && item.puritySizes) || [];
+  const sizeCert =
+    sizeCerts.find((c) => size !== null && sizeKey(c.size) === sizeKey(size)) ?? sizeCerts[0];
+  // The picker lists the catalog's sizes; the certificates' own sizes when the
+  // catalog does not carry the product, so every certificate stays reachable.
+  const sizeOptions =
+    sizes.length > 0 ? sizes.map((v) => v.size) : sizeCerts.map((c) => c.size);
+
+  const pdfUrl =
+    (doc === "endotoxin" && item.endotoxinUrl) || sizeCert?.url || item.purityUrl;
   // A blend's purity PDF has one report per compound; a tab jumps to each.
   const parts = (doc === "purity" && item.purityParts) || [];
   const [partIndex, setPartIndex] = useState(0);
@@ -223,9 +241,9 @@ function CertificateModal({
             <div className="relative h-full min-w-0 bg-[#eef1f6]">
               {/* Keyed by page: a viewer does not follow a hash-only change. */}
               <iframe
-                key={part?.page ?? 0}
+                key={`${pdfUrl}-${part?.page ?? 0}`}
                 src={`${pdfUrl}#${pageHash}view=FitH&zoom=page-width`}
-                title={`${item.name} — ${docTitle}${part ? ` — ${part.name}` : ""}`}
+                title={`${item.name} — ${docTitle}${part ? ` — ${part.name}` : ""}${sizeCert ? ` — ${sizeCert.size}` : ""}`}
                 className="size-full border-0 bg-[#eef1f6]"
               />
             </div>
@@ -285,21 +303,21 @@ function CertificateModal({
                 </div>
               ) : null}
 
-              {sizes.length > 0 ? (
+              {sizeOptions.length > 0 ? (
                 <div className={cardClass}>
                   <div className="mb-3 text-[11px] font-bold tracking-[0.8px] text-[#8a8f98] uppercase">
                     {coaPage.sizeLabel}
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {sizes.map((v) => {
-                      const active = v.size === size;
+                    {sizeOptions.map((option) => {
+                      const active = option === size;
                       return (
                         <button
-                          key={v.variationId}
+                          key={option}
                           type="button"
                           aria-pressed={active}
                           onClick={() => {
-                            setSize(v.size);
+                            setSize(option);
                             setStatus("idle");
                           }}
                           className={cn(
@@ -309,11 +327,16 @@ function CertificateModal({
                               : "bg-[#182443] hover:bg-[#24335d]"
                           )}
                         >
-                          {v.size}
+                          {option}
                         </button>
                       );
                     })}
                   </div>
+                  {sizeCerts.length > 1 ? (
+                    <p className="mt-3 mb-0 text-[13px] leading-[1.4] text-[#8a8f98]">
+                      {coaPage.sizeCertificateNote}
+                    </p>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -358,8 +381,15 @@ function CertificateModal({
                   {coaPage.selectedDocumentLabel}
                 </div>
                 <div className="text-base font-bold text-[#1f2937]">
-                  {part ? `${docName} — ${part.name}` : docName}
+                  {part
+                    ? `${docName} — ${part.name}`
+                    : sizeCert
+                      ? `${docName} — ${sizeCert.size}`
+                      : docName}
                 </div>
+                {sizeCert ? (
+                  <div className="mt-1 text-[13px] text-[#8a8f98]">{sizeCert.batch}</div>
+                ) : null}
               </div>
 
               <div className="flex-1" />
@@ -386,7 +416,8 @@ export function CoaLibraryView({ items }: { items: CoaItem[] }) {
       ? items.filter(
           (item) =>
             item.name.toLowerCase().includes(q) ||
-            Boolean(item.batch?.toLowerCase().includes(q))
+            Boolean(item.batch?.toLowerCase().includes(q)) ||
+            Boolean(item.puritySizes?.some((c) => c.batch.toLowerCase().includes(q)))
         )
       : items;
   }, [items, query]);
