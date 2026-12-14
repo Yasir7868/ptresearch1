@@ -273,13 +273,30 @@ a deliberately invalid security key (so no sale could be approved):
 **Not yet verified:** the card fields rendering and an approved sale. Both
 need real Luqra keys.
 
+### Paid orders are copied into WooCommerce
+
+`lib/orders/woo-sync.ts` writes every paid order into WooCommerce as
+**Processing**, after the customer has their answer (`after()` in the charge
+route and the Luqra webhook), and stores the WooCommerce id in
+`orders.woo_order_id`. That is what puts the order in `/admin/orders`, the
+WooCommerce mobile app and its analytics, reduces stock, and makes it visible
+to anything that connects to WooCommerce (ShipStation, for example).
+
+- The order is sent exactly as charged: this site's line prices, discount and
+  shipping as fixed amounts. WooCommerce is not asked to re-price (no
+  `coupon_lines`, so coupon usage counts in WooCommerce do not move).
+- Never twice: each WooCommerce order carries `_pt_order_key`; before
+  creating, recent orders for the same email are checked for it.
+- A failure is logged and retried with the next order (last 24 hours only).
+- `/admin/site-orders` shows a WooCommerce column and, when paid orders are
+  waiting, a button that sends them 15 at a time. Older orders are only sent
+  by that button, because WooCommerce may email the customer on creation.
+- Needs `WOO_CONSUMER_KEY` / `WOO_CONSUMER_SECRET` with Read/Write.
+
+**Not yet verified against the live WooCommerce store.**
+
 ### Still missing
 
-- **WooCommerce does not learn about these orders.** They are complete and
-  durable here, but stock is not decremented in Woo and the order does not
-  appear in `/admin/orders`. That is the next piece of work: on an approved
-  sale, create the WooCommerce order and store its id in
-  `orders.woo_order_id` (the column exists and is unused).
 - **No email is sent** — not the receipt, not the staff notification.
 - **Stock is not reserved** between order creation and payment, so two people
   can pay for the last vial. Woo order creation is where that gets resolved.

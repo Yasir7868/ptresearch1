@@ -19,7 +19,8 @@
  * Put the signing key shown on that page in LUQRA_WEBHOOK_SIGNING_KEY.
  */
 
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { syncOrderToWoo } from "@/lib/orders/woo-sync";
 import { luqraWebhookSigningKey } from "@/lib/luqra/config";
 import { luqraSessionId, majorStringToMinor, verifyLuqraWebhook } from "@/lib/luqra/client";
 import { recordPaymentEvent } from "@/lib/admin/payments";
@@ -122,6 +123,7 @@ export async function POST(request: Request) {
       raw: rawBody,
     });
     markOrderPaid({ sessionId, amountMinor });
+    after(() => syncOrderToWoo(order.id));
     console.warn(
       `[payment] luqra webhook settled ${order.orderNumber} — the charge route had not recorded it`
     );

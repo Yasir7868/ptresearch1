@@ -2,10 +2,10 @@
  * /admin/site-orders — orders taken on THIS storefront.
  *
  * Distinct from /admin/orders, which reads WooCommerce. These are the orders
- * this Next.js site priced and charged through the embedded payment gateway
- * and stored in the admin database (lib/orders/store.ts). Until a paid order
- * is also written into WooCommerce, this list is the only place it exists —
- * which is exactly why it has a page rather than living in a log.
+ * this Next.js site priced, charged through Luqra and stored in the admin
+ * database (lib/orders/store.ts). Every paid order is also written into
+ * WooCommerce (lib/orders/woo-sync.ts); the WooCommerce column shows whether
+ * that has happened, and the button sends any that are still waiting.
  *
  * Reuses the `orders.view` permission: same job, different source.
  */
@@ -13,7 +13,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePermission } from "@/lib/admin/auth";
-import { listOrders, type OrderStatus } from "@/lib/orders/store";
+import {
+  countPaidOrdersMissingWoo,
+  listOrders,
+  type OrderStatus,
+} from "@/lib/orders/store";
+import { isWooConfigured } from "@/lib/admin/woo/client";
+import { SendToWooButton } from "@/components/admin/orders/SendToWooButton";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Pagination, hrefWith } from "@/components/admin/Pagination";
 import { formatMinor } from "@/components/checkout/money";
@@ -58,12 +64,31 @@ export default async function SiteOrdersPage({
     ...(status ? { status } : {}),
   });
 
+  const waiting = countPaidOrdersMissingWoo();
+  const wooConnected = isWooConfigured();
+
   return (
     <>
       <PageHeader
         title="Storefront orders"
-        description="Orders placed on this site and charged through the payment gateway. WooCommerce orders are listed separately under Orders."
+        description="Orders placed on this site and charged through Luqra. Paid orders are copied into WooCommerce, where they also appear under Orders."
       />
+
+      {waiting > 0 ? (
+        <div className="soft-card mt-6 flex flex-wrap items-center justify-between gap-4 px-4 py-4">
+          <div className="max-w-xl">
+            <p className="text-[15px] font-medium text-ink">
+              {waiting} paid {waiting === 1 ? "order is" : "orders are"} not in WooCommerce yet
+            </p>
+            <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+              {wooConnected
+                ? "Sending creates each one in WooCommerce as Processing. WooCommerce reduces stock and may email the customer its order confirmation."
+                : "WooCommerce is not connected on this server, so orders cannot be sent. Set WOO_CONSUMER_KEY and WOO_CONSUMER_SECRET."}
+            </p>
+          </div>
+          {wooConnected ? <SendToWooButton waiting={waiting} /> : null}
+        </div>
+      ) : null}
 
       <nav className="mt-6 flex flex-wrap gap-2" aria-label="Filter by status">
         {STATUS_TABS.map((tab) => (
@@ -98,6 +123,7 @@ export default async function SiteOrdersPage({
                 <th>Customer</th>
                 <th>Business type</th>
                 <th>Payment</th>
+                <th>WooCommerce</th>
                 <th className="num">Items</th>
                 <th className="num">Total</th>
               </tr>
@@ -163,6 +189,20 @@ export default async function SiteOrdersPage({
                         {order.bulkTier} · {order.bulkUnits} units
                       </span>
                     ) : null}
+                  </td>
+                  <td>
+                    {order.wooOrderId ? (
+                      <Link
+                        href={`/admin/orders/${order.wooOrderId}`}
+                        className="font-medium text-green underline underline-offset-2"
+                      >
+                        #{order.wooOrderId}
+                      </Link>
+                    ) : order.paymentStatus === "paid" ? (
+                      <span className="text-[13px] text-ink-muted">Not sent yet</span>
+                    ) : (
+                      <span className="text-ink-muted">—</span>
+                    )}
                   </td>
                   <td className="num text-ink">
                     {order.items.reduce((n, i) => n + i.qty, 0)}

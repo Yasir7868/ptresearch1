@@ -33,7 +33,7 @@
  *        inviting a retry that could charge twice.
  */
 
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import {
   CheckoutBodySchema,
@@ -47,6 +47,7 @@ import { readCustomerSession } from "@/lib/customers/session";
 import { luqraConfigured } from "@/lib/luqra/config";
 import { LuqraUnknownOutcomeError, luqraSale, luqraSessionId } from "@/lib/luqra/client";
 import { checkoutPayment } from "@/content/site-copy";
+import { syncOrderToWoo, syncUnsyncedOrders } from "@/lib/orders/woo-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -248,6 +249,15 @@ export async function POST(request: Request) {
         error
       );
     }
+
+    // Copy the paid order into WooCommerce once the customer has their
+    // answer — that is what puts it in /admin/orders, the WooCommerce app and
+    // stock. Any earlier order that did not make it goes with it.
+    after(async () => {
+      await syncOrderToWoo(order.id);
+      // Retry anything from the last day that did not make it across.
+      await syncUnsyncedOrders({ maxAgeMs: 24 * 60 * 60 * 1000 });
+    });
 
     return NextResponse.json({ ...orderRef, ok: true, session_id: sessionId });
   } catch (error) {

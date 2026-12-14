@@ -399,6 +399,39 @@ export function getOrderBySession(sessionId: string): OrderRecord | null {
   return row ? hydrate(row) : null;
 }
 
+/** Record the WooCommerce order this storefront order was written to. */
+export function setWooOrderId(orderId: string, wooOrderId: number): void {
+  db()
+    .prepare("UPDATE orders SET woo_order_id = ?, updated_at = ? WHERE id = ?")
+    .run(wooOrderId, Date.now(), orderId);
+}
+
+/** Paid orders WooCommerce does not have yet, oldest first (lib/orders/woo-sync.ts). */
+export function listPaidOrdersMissingWoo(
+  limit = 10,
+  /** Only orders paid at or after this time (ms). */
+  paidSince = 0
+): OrderRecord[] {
+  const rows = db()
+    .prepare(
+      `${SELECT} WHERE payment_status = 'paid' AND woo_order_id IS NULL
+          AND COALESCE(paid_at, created_at) >= ?
+        ORDER BY created_at ASC LIMIT ?`
+    )
+    .all(paidSince, Math.min(Math.max(limit, 1), 100)) as Record<string, unknown>[];
+  return rows.map(hydrate);
+}
+
+/** How many paid orders WooCommerce does not have yet. */
+export function countPaidOrdersMissingWoo(): number {
+  const row = db()
+    .prepare(
+      "SELECT COUNT(*) AS c FROM orders WHERE payment_status = 'paid' AND woo_order_id IS NULL"
+    )
+    .get() as { c: number };
+  return row.c;
+}
+
 /** By the human-facing number ("PT-1001"), which is what a processor echoes back. */
 export function getOrderByNumber(orderNumber: string): OrderRecord | null {
   const row = db()
