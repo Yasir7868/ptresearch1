@@ -53,6 +53,10 @@ export interface SaleGift {
   note?: string | undefined;
   /** The size that ships — a variation's for a variable product. */
   size: string;
+  /** When it is included: "with every order" / "with orders of $150 or more". */
+  condition: string;
+  /** The same, for the bottle's label: "Every order" / "Orders $150+". */
+  conditionShort: string;
   /** List price of that size, struck through on the bottle. */
   listPrice: string | null;
 }
@@ -63,7 +67,7 @@ export interface SaleGift {
  */
 export function heroSaleGifts(products: Product[]): SaleGift[] {
   if (!copy.enabled) return [];
-  return copy.gifts.flatMap(({ productId, variationId, name, note }) => {
+  return copy.gifts.flatMap(({ productId, variationId, name, note, condition, conditionShort }) => {
     const product = products.find((p) => p.productId === productId);
     if (!product || !product.isInStock) return [];
     const variation =
@@ -81,6 +85,8 @@ export function heroSaleGifts(products: Product[]): SaleGift[] {
         product,
         name,
         note,
+        condition,
+        conditionShort,
         size: variation ? variation.size : (product.size ?? ""),
         listPrice:
           listMinor !== null && listMinor > 0
@@ -149,6 +155,10 @@ function Bottle({ gift, index }: { gift: SaleGift; index: number }) {
             ) : null}
             <span className="font-extrabold text-cobalt">{copy.included}</span>
           </p>
+          {/* Which orders it comes with — the bottles do not share one rule. */}
+          <p className="mt-0.5 text-[11px] font-semibold tracking-[0.04em] text-steel sm:text-[12px]">
+            {gift.conditionShort}
+          </p>
         </div>
       </Link>
     </li>
@@ -157,10 +167,11 @@ function Bottle({ gift, index }: { gift: SaleGift; index: number }) {
 
 export function HeroSale({ gifts }: { gifts: SaleGift[] }) {
   const sized = (g: SaleGift) => [g.name, g.size].filter(Boolean).join(" ");
-  const lead =
-    gifts.length > 1
-      ? copy.bodyAll(gifts.map(sized).join(" and "))
-      : copy.bodyOne(gifts.map(sized).join(""));
+  // Every-order bottles first, then the ones that need a minimum order.
+  const ordered = [...gifts].sort(
+    (a, b) => Number(a.condition !== "with every order") - Number(b.condition !== "with every order")
+  );
+  const lead = ordered.map((g) => copy.bodyOne(sized(g), g.condition)).join(" ");
   const body = [lead, copy.bodyTail].join(" ");
   const perks = [...copy.perks, brandConfig.promos.shippingSpeed.label];
 

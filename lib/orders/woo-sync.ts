@@ -32,6 +32,7 @@ import "server-only";
 import { isWooConfigured, woo, WooError } from "@/lib/admin/woo/client";
 import { invalidateOrders } from "@/lib/admin/woo/orders";
 import { toMajorString, LUQRA_SESSION_PREFIX } from "@/lib/luqra/client";
+import { includedWithOrder } from "./included";
 import {
   getOrderById,
   listOrdersInWoo,
@@ -108,6 +109,8 @@ function buildWooOrder(order: OrderRecord) {
     country: buyer.country ?? "US",
   };
 
+  const packWith = includedWithOrder(order.subtotalMinor - order.discountMinor);
+
   const transactionId = order.checkoutSessionId?.startsWith(LUQRA_SESSION_PREFIX)
     ? order.checkoutSessionId.slice(LUQRA_SESSION_PREFIX.length)
     : (order.checkoutSessionId ?? "");
@@ -156,6 +159,11 @@ function buildWooOrder(order: OrderRecord) {
         ? [{ key: "Coupons used", value: order.coupons.join(", ") }]
         : []),
       ...(order.bulkTier ? [{ key: "Bulk tier", value: order.bulkTier }] : []),
+      // For the packer: the advertised included bottles this order qualifies
+      // for. A note, not a line item — nothing is added to what was bought.
+      ...(packWith.length
+        ? [{ key: "Pack with shipment", value: packWith.join(", ") }]
+        : []),
       ...(order.compliance
         ? [
             { key: "Business type", value: order.compliance.businessType },

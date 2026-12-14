@@ -21,6 +21,7 @@ import {
   type OrderStatus,
 } from "@/lib/orders/store";
 import { isWooConfigured } from "@/lib/admin/woo/client";
+import { includedWithOrder } from "@/lib/orders/included";
 import { SendToWooButton } from "@/components/admin/orders/SendToWooButton";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Pagination, hrefWith } from "@/components/admin/Pagination";
@@ -154,6 +155,17 @@ export default async function SiteOrdersPage({
                         ) : null}
                       </span>
                     ))}
+                    {/* The advertised included bottles this order qualifies
+                        for, so the packer does not work out the rule by hand. */}
+                    {order.paymentStatus === "paid" &&
+                    includedWithOrder(order.subtotalMinor - order.discountMinor).length > 0 ? (
+                      <span className="mt-1 block text-[12px] text-ink-muted">
+                        Pack with shipment:{" "}
+                        <span className="font-medium text-ink">
+                          {includedWithOrder(order.subtotalMinor - order.discountMinor).join(", ")}
+                        </span>
+                      </span>
+                    ) : null}
                   </td>
                   <td className="text-ink-muted">
                     <LocalTime value={order.createdAt} />

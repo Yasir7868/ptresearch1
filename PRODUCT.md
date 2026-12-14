@@ -79,8 +79,10 @@ RUO framing is a first-class trust element. Strings live in
   them back.
 - **No "FREE" promotional wording.** "Free shipping" is allowed.
 - **Sale hero — "included", advertisement only** (owner request 2026-12-10).
-  The homepage sale hero and research bar say a Klow Blend and a
-  Bacteriostatic Water are "included with every order"
+  The homepage sale hero and research bar say a Bacteriostatic Water is
+  "included with every order" and a Klow Blend "with orders of $150 or more"
+  (owner request 2026-12-15; `minimumMinor` on the gift, applied to items
+  after discounts and before shipping, `lib/orders/included.ts`)
   (`redesignHome.heroPromo`, `components/landing/HeroSale.tsx`). Fulfilment
   packs the bottles; the site adds nothing to a cart or an order. The
   processor also asked that no items be given as free (review of 2026-12),

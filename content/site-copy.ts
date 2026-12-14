@@ -326,8 +326,11 @@ export const redesignHome = {
   },
   /**
    * Sale hero (owner request 2026-12-10, restoring the 2026-11-30 hero): a
-   * Klow Blend and a Bacteriostatic Water included with every order (worded
-   * "included", never "free": processor requirement). While
+   * Bacteriostatic Water included with every order, and a Klow Blend included
+   * with orders of $150 or more (owner request 2026-12-15) — worded
+   * "included", never "free": processor requirement. A gift's `minimumMinor`
+   * is the order value (items after discounts, before shipping) it needs;
+   * `condition` is how the offer says so. While
    * `enabled`, the homepage opens on components/landing/HeroSale.tsx and the
    * research bar names the offer; set it to false and both return to the
    * standing film hero and bar, untouched.
@@ -343,9 +346,32 @@ export const redesignHome = {
     // store). `variationId` picks the size that ships for a variable product.
     // `name` is the offer's wording; `note` sits under it.
     gifts: [
-      { productId: 658, name: 'Klow Blend', note: 'KPV · BPC-157 · TB-500 · GHK-Cu' },
-      { productId: 662, variationId: 4625, name: 'Bacteriostatic Water', note: 'USP Grade' },
-    ] as { productId: number; variationId?: number; name: string; note?: string }[],
+      {
+        productId: 658,
+        name: 'Klow Blend',
+        note: 'KPV · BPC-157 · TB-500 · GHK-Cu',
+        minimumMinor: 15000,
+        condition: 'with orders of $150 or more',
+        conditionShort: 'Orders $150+',
+      },
+      {
+        productId: 662,
+        variationId: 4625,
+        name: 'Bacteriostatic Water',
+        note: 'USP Grade',
+        condition: 'with every order',
+        conditionShort: 'Every order',
+      },
+    ] as {
+      productId: number;
+      variationId?: number;
+      name: string;
+      note?: string;
+      /** Order value (minor units) needed for this bottle. Absent = every order. */
+      minimumMinor?: number;
+      condition: string;
+      conditionShort: string;
+    }[],
     chips: ['Limited-time offer', 'Included with your order', 'No code needed'],
     // The headline, in the three voices the neon type sets it in: the two
     // products (gradient, then white), the big gold word, the closing line.
@@ -353,17 +379,17 @@ export const redesignHome = {
     headingLead: 'Klow Blend',
     headingJoin: '+ BAC Water',
     headingIncluded: 'Included',
-    emphasis: 'with every order',
-    bodyAll: (names: string) => `${names} are included with every order.`,
-    bodyOne: (name: string) => `${name} is included with every order.`,
+    emphasis: 'with your order',
+    /** One sentence per bottle: "Klow Blend 70mg is included with orders of $150 or more." */
+    bodyOne: (name: string, condition: string) => `${name} is included ${condition}.`,
     bodyTail: 'Packed with your shipment. For research use only.',
     cta: 'Shop now',
     perks: ['Packed with your shipment', 'No code needed'],
     includedTag: 'INCLUDED',
     included: 'Included',
     /** Homepage research bar: the full line (xl+) and the short one. */
-    bar: 'Limited-time offer: Klow Blend + BAC Water included with every order',
-    barShort: 'Klow Blend + BAC Water included',
+    bar: 'Limited-time offer: BAC Water included with every order · Klow Blend included with orders of $150+',
+    barShort: 'BAC Water included · Klow Blend on $150+',
   },
   /** Best-seller size line: "70mg · 99.27% purity". */
   cardPurity: (purity: string) => `${purity} purity`,
