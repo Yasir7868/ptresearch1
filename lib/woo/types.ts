@@ -119,6 +119,11 @@ export interface StoreApiProduct {
 export interface VariationPrice {
   priceMinor: number;
   regularPriceMinor: number;
+  /**
+   * False for a size the store cannot sell: no price set, or not purchasable.
+   * Such a size is never offered — at "price 0" it would otherwise be free.
+   */
+  available: boolean;
 }
 
 /** One purchasable size of a variable product. Price in minor units. */

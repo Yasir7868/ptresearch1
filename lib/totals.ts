@@ -26,7 +26,8 @@
  *   4. Free shipping over $200 post-discount on the full merchandise total,
  *      OR from the bulk ladder's free-shipping rung regardless of total, OR
  *      from a coupon with "Allow free shipping" ticked. Below all of those,
- *      shipping is null (set at checkout).
+ *      shipping is the flat rate (brandConfig.promos.flatShipping) and is part
+ *      of the total. An empty cart has no shipping (null).
  *
  * What only the server can know — expiry, usage limits, email restrictions —
  * is checked when a code is looked up (lib/coupons/woo.ts), not here. What
@@ -251,7 +252,7 @@ function applyCoupon(rule: CouponRule, items: PricedLine[], remaining: number[])
 export interface Totals {
   itemsSubtotal: number;
   discount: number;
-  /** null = not yet determinable (calculated at checkout); 0 = free. */
+  /** null = empty cart; 0 = free; otherwise the flat rate, included in `total`. */
   shipping: number | null;
   total: number;
   currencyMinorUnit: number;
@@ -321,13 +322,16 @@ export function computeTotals(items: PricedLine[], coupons: CouponRule[]): Total
 
   const merchandise = itemsSubtotal - discount;
 
+  const freeShipping =
+    merchandise >= brandConfig.promos.freeShipping.thresholdMinor ||
+    earnsFreeShipping(items) ||
+    couponFreeShipping;
   const shipping: number | null =
-    items.length > 0 &&
-    (merchandise >= brandConfig.promos.freeShipping.thresholdMinor ||
-      earnsFreeShipping(items) ||
-      couponFreeShipping)
-      ? 0
-      : null;
+    items.length === 0
+      ? null
+      : freeShipping
+        ? 0
+        : brandConfig.promos.flatShipping.rateMinor;
 
   return {
     itemsSubtotal,

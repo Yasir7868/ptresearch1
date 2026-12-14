@@ -422,6 +422,16 @@ export function listPaidOrdersMissingWoo(
   return rows.map(hydrate);
 }
 
+/** Orders already written to WooCommerce, newest first. */
+export function listOrdersInWoo(limit = 200): OrderRecord[] {
+  const rows = db()
+    .prepare(
+      `${SELECT} WHERE woo_order_id IS NOT NULL ORDER BY created_at DESC LIMIT ?`
+    )
+    .all(Math.min(Math.max(limit, 1), 500)) as Record<string, unknown>[];
+  return rows.map(hydrate);
+}
+
 /** How many paid orders WooCommerce does not have yet. */
 export function countPaidOrdersMissingWoo(): number {
   const row = db()

@@ -34,16 +34,26 @@ import { invalidateOrders } from "@/lib/admin/woo/orders";
 import { toMajorString, LUQRA_SESSION_PREFIX } from "@/lib/luqra/client";
 import {
   getOrderById,
+  listOrdersInWoo,
   listPaidOrdersMissingWoo,
   setWooOrderId,
   type OrderRecord,
 } from "./store";
 
 const KEY_META = "_pt_order_key";
+/** Line meta that carries the ordered size ("10 MG"). Shown on the order. */
+const SIZE_META = "Size";
 
 interface WooOrderStub {
   id: number;
   meta_data?: { key: string; value: unknown }[];
+  line_items?: {
+    id: number;
+    product_id: number;
+    variation_id: number;
+    quantity: number;
+    meta_data?: { key: string; value: unknown }[];
+  }[];
 }
 
 export type WooSyncResult =
@@ -119,9 +129,14 @@ function buildWooOrder(order: OrderRecord) {
       quantity: item.qty,
       subtotal: money(item.lineTotalMinor),
       total: money(item.lineTotalMinor - discounts[i]!),
-      ...(item.meta?.length
-        ? { meta_data: item.meta.map((m) => ({ key: m.label, value: m.value })) }
-        : {}),
+      // THE SIZE MUST BE WRITTEN EXPLICITLY. A line created through the REST
+      // API with a variation_id does not get the variation's attributes the
+      // way a WooCommerce checkout line does, so without this the order shows
+      // the product and not which size was bought.
+      meta_data: [
+        ...(item.dose ? [{ key: SIZE_META, value: item.dose }] : []),
+        ...(item.meta ?? []).map((m) => ({ key: m.label, value: m.value })),
+      ],
     })),
     shipping_lines: [
       {
@@ -219,6 +234,74 @@ export async function syncOrderToWoo(orderId: string): Promise<WooSyncResult> {
   } finally {
     inFlight.delete(orderId);
   }
+}
+
+/**
+ * Add the ordered size to WooCommerce orders that were written before sizes
+ * were sent (2026-12-15). Idempotent: a line that already shows a size is
+ * left alone, so it is safe to run on every server start. Changes line meta
+ * only — no status change, no stock change, no customer email.
+ */
+export async function repairWooLineSizes(limit = 200): Promise<number> {
+  if (!isWooConfigured()) return 0;
+  let repaired = 0;
+
+  for (const order of listOrdersInWoo(limit)) {
+    if (!order.wooOrderId || !order.items.some((i) => i.dose)) continue;
+    try {
+      const remote = await woo<WooOrderStub>(`/orders/${order.wooOrderId}`);
+      const claimed = new Set<number>();
+      const updates: { id: number; meta_data: { key: string; value: string }[] }[] = [];
+
+      for (const item of order.items) {
+        if (!item.dose) continue;
+        const line = (remote.line_items ?? []).find(
+          (l) =>
+            !claimed.has(l.id) &&
+            l.quantity === item.qty &&
+            (item.variationId
+              ? l.variation_id === item.variationId
+              : l.product_id === item.productId)
+        );
+        if (!line) continue;
+        claimed.add(line.id);
+        if (line.meta_data?.some((m) => m.key === SIZE_META)) continue;
+        updates.push({ id: line.id, meta_data: [{ key: SIZE_META, value: item.dose }] });
+      }
+
+      if (updates.length > 0) {
+        await woo(`/orders/${order.wooOrderId}`, {
+          method: "PUT",
+          body: { line_items: updates },
+          timeoutMs: 45_000,
+        });
+        repaired += 1;
+      }
+    } catch (error) {
+      console.error(
+        `[orders] could not add sizes to WooCommerce order #${order.wooOrderId}: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`
+      );
+      // WooCommerce is struggling; try again on the next start.
+      break;
+    }
+  }
+
+  if (repaired > 0) {
+    invalidateOrders();
+    console.log(`[orders] added sizes to ${repaired} WooCommerce orders`);
+  }
+  return repaired;
+}
+
+let sizeRepairStarted = false;
+
+/** Run the size repair once per server process. */
+export function repairWooLineSizesOnce(): Promise<number> {
+  if (sizeRepairStarted) return Promise.resolve(0);
+  sizeRepairStarted = true;
+  return repairWooLineSizes();
 }
 
 /**

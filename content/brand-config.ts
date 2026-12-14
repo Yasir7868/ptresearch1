@@ -159,6 +159,14 @@ export const brandConfig = {
       thresholdMinor: 20000,
       label: "Free Shipping $200+",
     },
+    /**
+     * Charged on every order that has not earned free shipping (owner
+     * request 2026-12-15). $20.00 — the WooCommerce store's own "Flat rate"
+     * shipping method, so both checkouts charge the same.
+     */
+    flatShipping: {
+      rateMinor: 2000,
+    },
     shippingSpeed: {
       label: "2-Day Shipping",
     },

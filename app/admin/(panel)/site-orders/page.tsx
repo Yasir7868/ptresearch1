@@ -11,6 +11,8 @@
  */
 
 import type { Metadata } from "next";
+import { after } from "next/server";
+import { repairWooLineSizesOnce } from "@/lib/orders/woo-sync";
 import Link from "next/link";
 import { requirePermission } from "@/lib/admin/auth";
 import {
@@ -63,6 +65,10 @@ export default async function SiteOrdersPage({
     offset: (page - 1) * PER_PAGE,
     ...(status ? { status } : {}),
   });
+
+  // Orders written to WooCommerce before sizes were sent get theirs added,
+  // once per server start, after this page has been served.
+  after(() => repairWooLineSizesOnce());
 
   const waiting = countPaidOrdersMissingWoo();
   const wooConnected = isWooConfigured();
@@ -135,10 +141,19 @@ export default async function SiteOrdersPage({
                     <span className="batch-id text-green">
                       {order.orderNumber}
                     </span>
-                    <span className="mt-1 block text-[12px] text-ink-muted">
-                      {order.items.length}{" "}
-                      {order.items.length === 1 ? "line" : "lines"}
-                    </span>
+                    {/* What was bought, size included — the size is what
+                        tells two vials of the same compound apart. */}
+                    {order.items.map((item) => (
+                      <span
+                        key={item.lineKey}
+                        className="mt-1 block text-[12px] text-ink-muted"
+                      >
+                        {item.qty} × {item.name}
+                        {item.dose ? (
+                          <span className="font-medium text-ink"> {item.dose}</span>
+                        ) : null}
+                      </span>
+                    ))}
                   </td>
                   <td className="text-ink-muted">
                     <LocalTime value={order.createdAt} />

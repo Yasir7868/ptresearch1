@@ -95,6 +95,12 @@ function priceCatalogLine(line: SubmittedLine, product: Product): PricedOrderLin
     variationId = variation.variationId;
   }
 
+  // A line with no price is a product that is not finished being set up in
+  // the store, not a free one. Refuse it rather than charge nothing for it.
+  if (!Number.isFinite(unitPriceMinor) || unitPriceMinor <= 0) {
+    throw new PricingError(`${product.displayName} is not available in that size.`);
+  }
+
   const qty = Math.trunc(line.qty);
   if (!Number.isFinite(qty) || qty < 1 || qty > MAX_LINE_QTY) {
     throw new PricingError(`Invalid quantity for ${product.displayName}.`);

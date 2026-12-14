@@ -381,6 +381,12 @@ export interface MapProductOptions {
  * `variationPrices` supplies per-variation prices for variable products (the
  * parent's `variations[]` only carries ids + size attributes). If a price is
  * missing it defaults to the parent's starting price so the UI never shows $0.
+ *
+ * A size the store cannot sell (`available: false` — no price set, or not
+ * purchasable) is LEFT OUT: it is not shown and cannot be ordered. And a
+ * variable product is priced, and counted as purchasable, from the sizes that
+ * remain, because WooCommerce can report the parent as "price 0, not
+ * purchasable" when just one of its sizes is unpriced.
  */
 export function mapProduct(
   raw: StoreApiProduct,
@@ -400,7 +406,9 @@ export function mapProduct(
 
   let variations: ProductVariation[] | undefined;
   if (kind === "variable" && Array.isArray(raw.variations) && raw.variations.length > 0) {
-    variations = raw.variations.map((v) => {
+    variations = raw.variations
+      .filter((v) => variationPrices?.[v.id]?.available !== false)
+      .map((v) => {
       const size = v.attributes?.find((a) => /size/i.test(a.name))?.value ?? "";
       const vp = variationPrices?.[v.id];
       const vPrice = typeof vp?.priceMinor === "number" ? vp.priceMinor : priceMinor;
@@ -414,6 +422,19 @@ export function mapProduct(
       };
     });
   }
+
+  // Sizes confirmed sellable by their own records (not the parent's say-so).
+  const sellable = (variations ?? []).filter(
+    (v) => variationPrices?.[v.variationId]?.available === true && v.priceMinor > 0
+  );
+  const fromSizes = sellable.length > 0;
+  const cheapest = fromSizes
+    ? sellable.reduce((a, b) => (b.priceMinor < a.priceMinor ? b : a))
+    : null;
+  // The parent's "from" price, unless the parent has none and its sizes do.
+  const listPriceMinor = priceMinor > 0 || !cheapest ? priceMinor : cheapest.priceMinor;
+  const listRegularMinor =
+    priceMinor > 0 || !cheapest ? regularPriceMinor : cheapest.regularPriceMinor;
 
   const bullets = parseBullets(raw.short_description ?? "");
   const { usage, faq } = parseUsageAndFaq(raw.description ?? "");
@@ -434,11 +455,11 @@ export function mapProduct(
     secondaryCategories: category?.secondarySlugs ?? [],
     wooCategoryIds: (raw.categories ?? []).map((c) => c.id).filter((id) => id > 0),
     kind,
-    priceMinor,
-    regularPriceMinor,
+    priceMinor: listPriceMinor,
+    regularPriceMinor: listRegularMinor,
     // Trust WooCommerce's own flag, but require a real price gap so a stale
     // `on_sale` can never render a strike-through against an equal price.
-    onSale: Boolean(raw.on_sale) && regularPriceMinor > priceMinor,
+    onSale: Boolean(raw.on_sale) && listRegularMinor > listPriceMinor,
     currencyMinorUnit,
     bullets,
     summary: parseSummary(raw.short_description ?? ""),
@@ -446,7 +467,7 @@ export function mapProduct(
     faq,
     images,
     isInStock: Boolean(raw.is_in_stock),
-    isPurchasable: Boolean(raw.is_purchasable),
+    isPurchasable: Boolean(raw.is_purchasable) || fromSizes,
   };
 
   if (variations && variations.length > 0) product.variations = variations;

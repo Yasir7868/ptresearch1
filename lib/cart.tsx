@@ -131,8 +131,8 @@ export interface AddItemInput {
 
 /**
  * Adapter-canonical cart totals, in minor units.
- * `shipping: null` = not yet determinable (calculated at checkout);
- * `shipping: 0` = free shipping earned.
+ * `shipping: null` = empty cart; `shipping: 0` = free shipping earned;
+ * otherwise the flat rate, already included in `total`.
  */
 export interface CartTotals {
   itemsSubtotal: number;

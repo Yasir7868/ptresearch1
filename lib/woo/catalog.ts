@@ -51,8 +51,20 @@ function loadCoaMap(): CoaMap {
  * Products the storefront lists. The live store carries entries that are not
  * research compounds or are not finished being set up (an unpriced SKU): anything not purchasable with no price is left out rather than shown
  * at $0.00. Direct /product/<slug> access still resolves them.
+ *
+ * A VARIABLE product is judged by its sizes, not by the parent record. When
+ * one size has no price, WooCommerce can report the whole parent as
+ * "not purchasable, price 0" even though the other sizes are priced and on
+ * sale (seen 2026-12-15: GLP2-TZ and GLP3-RT vanished from the catalog because
+ * their 10mg size was unpriced). If any size can be sold, the product lists.
  */
-function isListable(p: StoreApiProduct): boolean {
+function isListable(
+  p: StoreApiProduct,
+  variationPrices: Record<number, VariationPrice>
+): boolean {
+  if (p.type === "variable" && Array.isArray(p.variations)) {
+    if (p.variations.some((v) => variationPrices[v.id]?.available)) return true;
+  }
   const minor = parseInt(p.prices?.price ?? "", 10);
   return Boolean(p.is_purchasable) || (Number.isFinite(minor) && minor > 0);
 }
@@ -80,12 +92,14 @@ async function fetchVariationPrices(
   const results = await getVariations(ids);
   const prices: Record<number, VariationPrice> = {};
   for (const v of results) {
-    const minor = parseInt(v.prices?.price ?? "", 10);
-    if (!Number.isFinite(minor)) continue;
+    const parsed = parseInt(v.prices?.price ?? "", 10);
+    const minor = Number.isFinite(parsed) ? parsed : 0;
     const regular = parseInt(v.prices?.regular_price ?? "", 10);
     prices[v.id] = {
       priceMinor: minor,
       regularPriceMinor: Number.isFinite(regular) && regular > minor ? regular : minor,
+      // No price, or the store says it cannot be bought: never offered.
+      available: minor > 0 && v.is_purchasable !== false,
     };
   }
   return prices;
@@ -124,8 +138,10 @@ function byCategoryThenName(a: Product, b: Product): number {
  * first, then by category order and display name. Memoized per request via React cache().
  */
 export const getCatalog = cache(async (): Promise<Product[]> => {
-  const raw = (await getProducts()).filter(isListable);
-  const variationPrices = await fetchVariationPrices(variationIdsOf(raw));
+  const all = await getProducts();
+  // Sizes are priced first: whether a variable product lists depends on them.
+  const variationPrices = await fetchVariationPrices(variationIdsOf(all));
+  const raw = all.filter((p) => isListable(p, variationPrices));
   const coaMap = loadCoaMap();
 
   const products = raw.map((p) =>
