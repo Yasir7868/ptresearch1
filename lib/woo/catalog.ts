@@ -146,6 +146,28 @@ function byCategoryThenName(a: Product, b: Product): number {
   return a.displayName.localeCompare(b.displayName);
 }
 
+/**
+ * Products with a fixed place in the catalog, counted from 1 (owner request
+ * 2026-12-15): GLP2-TZ is sixth and GLP1-SM is tenth. Keyed by product id.
+ * They are lifted out of the sorted list and put back at their place, lowest
+ * place first, so the rest keep their order around them. A place past the end
+ * of a short catalog lands last.
+ */
+const FIXED_POSITION: ReadonlyArray<readonly [productId: number, place: number]> = [
+  [638, 6], // GLP2-TZ
+  [1022, 10], // GLP1-SM
+];
+
+function placeAtFixedPositions(sorted: Product[]): Product[] {
+  const fixedIds = new Set(FIXED_POSITION.map(([id]) => id));
+  const result = sorted.filter((p) => !fixedIds.has(p.productId));
+  for (const [id, place] of [...FIXED_POSITION].sort((a, b) => a[1] - b[1])) {
+    const product = sorted.find((p) => p.productId === id);
+    if (product) result.splice(Math.min(place - 1, result.length), 0, product);
+  }
+  return result;
+}
+
 // ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
@@ -172,7 +194,7 @@ export const getCatalog = cache(async (): Promise<Product[]> => {
   );
 
   products.sort(byCategoryThenName);
-  return products;
+  return placeAtFixedPositions(products);
 });
 
 /**
