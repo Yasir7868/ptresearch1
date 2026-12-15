@@ -69,6 +69,21 @@ function isListable(
   return Boolean(p.is_purchasable) || (Number.isFinite(minor) && minor > 0);
 }
 
+/**
+ * Sizes that exist in WooCommerce but are not carried (owner request
+ * 2026-12-15): GLP2-TZ is sold in 10mg and 30mg only, GLP1-SM in 10mg only.
+ * Keyed by variation id. A size listed here is hidden from the catalog and
+ * refused at checkout, exactly like an unpriced one.
+ */
+const NOT_CARRIED = new Set<number>([
+  8085, // GLP2-TZ 20mg
+  8087, // GLP2-TZ 60mg
+  8080, // GLP1-SM 15mg
+  8081, // GLP1-SM 20mg
+  8082, // GLP1-SM 30mg
+  8083, // GLP1-SM 50mg
+]);
+
 /** Collect every variation id referenced by the given products. */
 function variationIdsOf(products: StoreApiProduct[]): number[] {
   const ids: number[] = [];
@@ -98,8 +113,9 @@ async function fetchVariationPrices(
     prices[v.id] = {
       priceMinor: minor,
       regularPriceMinor: Number.isFinite(regular) && regular > minor ? regular : minor,
-      // No price, or the store says it cannot be bought: never offered.
-      available: minor > 0 && v.is_purchasable !== false,
+      // No price, the store says it cannot be bought, or we do not carry it:
+      // never offered.
+      available: minor > 0 && v.is_purchasable !== false && !NOT_CARRIED.has(v.id),
     };
   }
   return prices;
@@ -112,12 +128,13 @@ async function fetchVariationPrices(
 const CATEGORY_ORDER = new Map(CATEGORIES.map((c, i) => [c.slug, i]));
 
 /**
- * Products that lead the catalog, in this order (owner request 2026-12-11):
- * GLP3-RT, GLP1-SM, then the Glow blend. Keyed by product id, which a slug
- * edit in WooCommerce cannot change. Everything else follows by category,
- * then name.
+ * Products that lead the catalog, in this order: GLP3-RT, then the Glow
+ * blend. GLP1-SM was pinned second until 2026-12-15, when the owner asked for
+ * it to move down; it now sits with its category. Keyed by product id, which
+ * a slug edit in WooCommerce cannot change. Everything else follows by
+ * category, then name.
  */
-const PINNED_FIRST = new Map([630, 1022, 1849].map((id, i) => [id, i]));
+const PINNED_FIRST = new Map([630, 1849].map((id, i) => [id, i]));
 
 function byCategoryThenName(a: Product, b: Product): number {
   const ap = PINNED_FIRST.get(a.productId) ?? PINNED_FIRST.size;
