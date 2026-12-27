@@ -48,6 +48,7 @@ import { luqraConfigured } from "@/lib/luqra/config";
 import { LuqraUnknownOutcomeError, luqraSale, luqraSessionId } from "@/lib/luqra/client";
 import { checkoutPayment } from "@/content/site-copy";
 import { syncOrderToWoo, syncUnsyncedOrders } from "@/lib/orders/woo-sync";
+import { metaContextFromRequest, sendPurchaseEvent } from "@/lib/meta/capi";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -253,7 +254,13 @@ export async function POST(request: Request) {
     // Copy the paid order into WooCommerce once the customer has their
     // answer — that is what puts it in /admin/orders, the WooCommerce app and
     // stock. Any earlier order that did not make it goes with it.
+    // Read now: the request is gone by the time after() runs.
+    const metaContext = metaContextFromRequest(request);
     after(async () => {
+      // Report the sale to Meta (a no-op unless the Conversions API is set
+      // up). Read back so the event carries what was actually paid.
+      const paidOrder = getOrderById(order.id);
+      if (paidOrder?.paymentStatus === "paid") await sendPurchaseEvent(paidOrder, metaContext);
       await syncOrderToWoo(order.id);
       // Retry anything from the last day that did not make it across.
       await syncUnsyncedOrders({ maxAgeMs: 24 * 60 * 60 * 1000 });

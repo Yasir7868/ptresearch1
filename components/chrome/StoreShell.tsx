@@ -13,6 +13,7 @@ import { AnnouncementBar } from "@/components/chrome/AnnouncementBar";
 import { Header } from "@/components/chrome/Header";
 import { Footer } from "@/components/chrome/Footer";
 import { AgeGate } from "@/components/chrome/AgeGate";
+import { MetaPixel } from "@/components/analytics/MetaPixel";
 import { DuotoneDefs } from "@/components/plate/DuotoneDefs";
 
 export function StoreShell({ children }: { children: ReactNode }) {
@@ -20,6 +21,8 @@ export function StoreShell({ children }: { children: ReactNode }) {
     <>
       {/* Single duotone SVG filter (#pt-duotone) — referenced by .duotone. */}
       <DuotoneDefs />
+      {/* Meta Pixel — renders nothing unless META_PIXEL_ID is set. */}
+      <MetaPixel />
       {/* CartProvider defaults to LocalStorageCartAdapter; pass the Woo
           adapter here when it lands — zero component changes. */}
       <CartProvider>

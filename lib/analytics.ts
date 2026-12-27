@@ -4,7 +4,9 @@
  * Mirrors the CartAdapter pattern: a clean interface with a swappable
  * implementation so the design layer never couples to a tracking vendor.
  *
- * Current stub: logs to the console in development, silent in production.
+ * Default adapter: logs to the console in development and forwards the
+ * events Meta understands to the Meta Pixel when it is on the page
+ * (lib/meta/browser.ts). Without META_PIXEL_ID that forwarding is a no-op.
  * To connect PostHog, implement AnalyticsAdapter and call
  * setAnalyticsAdapter() once at app bootstrap.
  *
@@ -63,16 +65,20 @@ export interface AnalyticsAdapter {
 // ConsoleAnalyticsAdapter — stub
 // ---------------------------------------------------------------------------
 
+import { forwardToMeta } from "@/lib/meta/browser";
+
 const isDev = process.env.NODE_ENV !== "production";
 
 /**
- * Stub adapter: console.log in development, no-op in production.
+ * Default adapter: console.log in development; track() also forwards to the
+ * Meta Pixel when it is loaded.
  */
 class ConsoleAnalyticsAdapter implements AnalyticsAdapter {
   track(event: string, props?: Record<string, unknown>): void {
     if (isDev) {
       console.log("[analytics] track", event, props ?? {});
     }
+    forwardToMeta(event, props);
   }
 
   identify(userId: string, traits?: Record<string, unknown>): void {

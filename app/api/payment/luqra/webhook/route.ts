@@ -20,6 +20,7 @@
  */
 
 import { after, NextResponse } from "next/server";
+import { sendPurchaseEvent } from "@/lib/meta/capi";
 import { syncOrderToWoo } from "@/lib/orders/woo-sync";
 import { luqraWebhookSigningKey } from "@/lib/luqra/config";
 import { luqraSessionId, majorStringToMinor, verifyLuqraWebhook } from "@/lib/luqra/client";
@@ -123,7 +124,13 @@ export async function POST(request: Request) {
       raw: rawBody,
     });
     markOrderPaid({ sessionId, amountMinor });
-    after(() => syncOrderToWoo(order.id));
+    after(async () => {
+      // The charge route never recorded this sale, so it never told Meta
+      // either. No browser details here; the buyer's hashed details match it.
+      const paidOrder = getOrderByNumber(order.orderNumber);
+      if (paidOrder?.paymentStatus === "paid") await sendPurchaseEvent(paidOrder);
+      await syncOrderToWoo(order.id);
+    });
     console.warn(
       `[payment] luqra webhook settled ${order.orderNumber} — the charge route had not recorded it`
     );

@@ -94,6 +94,9 @@ npm run typecheck
 | `LUQRA_WEBHOOK_SIGNING_KEY` | unset | Luqra: verifies `/api/payment/luqra/webhook`. Unset = that route answers 503 |
 | `LUQRA_TEST_MODE` | unset | Luqra: `true` sends every sale as a test (no money moves) |
 | `LUQRA_APPLE_PAY` | unset | Luqra: `true` shows the Apple Pay button on checkout (needs domain verification first) |
+| `META_PIXEL_ID` | unset | Meta: Pixel / dataset id. Unset = no pixel, nothing sent to Meta. Redeploy after setting |
+| `META_CAPI_ACCESS_TOKEN` | unset | Meta: Conversions API token. Server-only. With the id above, turns server events on |
+| `META_TEST_EVENT_CODE` | unset | Meta: while set, server events go to Events Manager → Test events and are not counted |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | unset | Accounts: "Continue with Google". Unset = no button |
 | `BULK_QUOTE_WEBHOOK_URL` | unset | Bulk: where `/bulk` quote requests are POSTed. Unset = logged server-side only |
 | `BULK_QUOTE_WEBHOOK_TOKEN` | unset | Bulk: optional bearer token sent with that POST |
@@ -201,6 +204,35 @@ against a live account.**
 - **Refunds and voids** are done in the Luqra panel; nothing here calls them.
 - **3-D Secure, Google Pay** — the gateway supports them through
   Collect.js / Gateway.js; this integration does not use them.
+
+## Meta Pixel + Conversions API
+
+Off until `META_PIXEL_ID` is set. Storefront pages only — the admin panel is
+never tracked.
+
+| Meta event | When | Browser pixel | Server (CAPI) |
+|---|---|---|---|
+| `PageView` | every page and route change | yes | no |
+| `ViewContent` | product page opened | yes | yes, via `/api/meta/event` |
+| `AddToCart` | item added | yes | yes, via `/api/meta/event` |
+| `InitiateCheckout` | cart → checkout | yes | yes, via `/api/meta/event` |
+| `AddPaymentInfo` | checkout reaches the card step | yes | yes, via `/api/meta/event` |
+| `Purchase` | card approved | yes | yes, from the charge route (and the Luqra webhook if it settles the order) |
+
+- `components/analytics/MetaPixel.tsx` loads the pixel (in `StoreShell`).
+- `lib/meta/browser.ts` maps the site's own `track()` events
+  (`lib/analytics.ts`) to Meta's and sends each one through the pixel and to
+  `/api/meta/event` with one shared `event_id`, so Meta counts it once.
+- `lib/meta/capi.ts` sends server events. `Purchase` uses the id
+  `purchase-<order number>` on both sides and is sent from the stored paid
+  order, so its value is what was actually charged.
+- Sent about a person: email, phone, name, city, state, zip (SHA-256 hashed),
+  IP, user agent, Meta's `_fbp`/`_fbc` cookies. Sent about products: SKU,
+  quantity, price. Product names are never sent, and the pixel's
+  `autoConfig` (which reads page metadata on its own) is off.
+- To test: set `META_TEST_EVENT_CODE`, open Events Manager → Test events,
+  browse the site and place an order with `LUQRA_TEST_MODE=true`. Remove the
+  code afterwards or nothing is counted.
 
 ## Order database
 
