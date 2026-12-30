@@ -16,7 +16,7 @@
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { cartPage, orderReceivedPage } from "@/content/site-copy";
+import { cartPage, orderReceivedPage, redesignHome } from "@/content/site-copy";
 import { FadeIn } from "@/components/motion/FadeIn";
 import { VerifiedMark } from "@/components/plate/VerifiedMark";
 import { formatMinor } from "@/components/checkout/money";
@@ -152,10 +152,12 @@ export function OrderConfirmation({ order }: { order: OrderRecord }) {
                   </td>
                   <td className="num text-ink">{item.qty}</td>
                   <td className="num hidden text-ink-muted sm:table-cell">
-                    {formatMinor(item.unitPriceMinor, mu)}
+                    {item.unitPriceMinor === 0 ? "" : formatMinor(item.unitPriceMinor, mu)}
                   </td>
                   <td className="num text-ink">
-                    {formatMinor(item.lineTotalMinor, mu)}
+                    {item.unitPriceMinor === 0
+                      ? redesignHome.heroPromo.included
+                      : formatMinor(item.lineTotalMinor, mu)}
                   </td>
                 </tr>
               ))}

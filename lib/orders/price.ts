@@ -10,9 +10,12 @@
  *
  * The client sends only references: product id, variation id, quantity.
  *
- * NOTHING IS ADDED TO AN ORDER (processor review 2026-12): the priced lines
- * are exactly the lines the customer submitted. No item is included
- * automatically and nothing is given at no charge. Gift cards are not sold.
+ * WHAT IS ADDED TO AN ORDER. The priced lines are the lines the customer
+ * submitted, plus the included bottles marked `orderLine` in the sale offer
+ * when the order qualifies (owner request 2026-12-31: the Klow Blend on
+ * orders of $150+). Those are no-charge lines, flagged `gift`, added after
+ * the totals are computed so they never change what is charged. They are
+ * never cart lines (processor review 2026-12). Gift cards are not sold.
  *
  * Anything that cannot be priced is rejected, not silently dropped: an order
  * missing a line the customer expected is its own kind of wrong.
@@ -29,6 +32,7 @@ import {
 } from "@/lib/totals";
 import { lookupCoupon, type CouponCustomer } from "@/lib/coupons/woo";
 import { cartPage } from "@/content/site-copy";
+import { includedOrderLines } from "./included";
 
 /** One line as the browser submits it — references and quantity only. */
 export interface SubmittedLine {
@@ -52,10 +56,7 @@ export interface PricedOrderLine {
   lineTotalMinor: number;
   meta?: { label: string; value: string }[] | undefined;
   excludedFromCoupons: boolean;
-  /**
-   * HISTORIC ONLY. Orders stored before 2026-12 may carry zero-priced lines
-   * the site added on its own; nothing sets this any more.
-   */
+  /** A no-charge included line the site added at checkout (see above). */
   gift?: true | undefined;
 }
 
@@ -181,6 +182,33 @@ export async function priceSubmittedCart(
     })),
     coupons
   );
+
+  // The included bottles this order qualifies for, as no-charge lines. One
+  // that is out of stock or missing from the catalog is left off rather than
+  // stopping a paid order.
+  for (const gift of includedOrderLines(totals.itemsSubtotal - totals.discount)) {
+    const product = byId.get(gift.productId);
+    if (!product || !product.isInStock) continue;
+    const variation =
+      product.kind === "variable"
+        ? (product.variations ?? []).find((v) => v.variationId === gift.variationId)
+        : undefined;
+    if (product.kind === "variable" && !variation) continue;
+    const dose = variation?.size ?? product.size ?? "";
+    priced.push({
+      lineKey: `${product.sku}__${dose}__included`,
+      sku: product.sku,
+      name: product.displayName,
+      dose,
+      productId: product.productId,
+      ...(variation ? { variationId: variation.variationId } : {}),
+      unitPriceMinor: 0,
+      qty: 1,
+      lineTotalMinor: 0,
+      excludedFromCoupons: true,
+      gift: true,
+    });
+  }
 
   return { lines: priced, totals };
 }

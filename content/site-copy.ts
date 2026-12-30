@@ -335,9 +335,11 @@ export const redesignHome = {
    * research bar names the offer; set it to false and both return to the
    * standing film hero and bar, untouched.
    *
-   * THE SITE ADVERTISES THE OFFER AND NOTHING ELSE. Nothing is added to the
-   * cart or to the stored order (processor review 2026-12: no automatically
-   * added items) — the bottles are packed with the shipment by fulfilment.
+   * NOTHING IS ADDED TO THE CART (processor review 2026-12: no automatically
+   * added items). A gift marked `orderLine` is listed at checkout and written
+   * onto the order as a no-charge line (owner request 2026-12-31), so the
+   * receipt, the WooCommerce order and its emails, and ShipStation all show
+   * it. The others are packed with the shipment from a note on the order.
    * Size, photo and list price are read from the catalog, not typed here.
    */
   heroPromo: {
@@ -351,6 +353,9 @@ export const redesignHome = {
         name: 'Klow Blend',
         note: 'KPV · BPC-157 · TB-500 · GHK-Cu',
         minimumMinor: 15000,
+        // Owner request 2026-12-31: written onto the order at checkout as a
+        // no-charge line (lib/orders/price.ts). Never a cart line.
+        orderLine: true,
         condition: 'with orders of $150 or more',
         conditionShort: 'Orders $150+',
       },
@@ -369,6 +374,8 @@ export const redesignHome = {
       note?: string;
       /** Order value (minor units) needed for this bottle. Absent = every order. */
       minimumMinor?: number;
+      /** true = a no-charge line on the order from checkout on, not only a packing note. */
+      orderLine?: boolean;
       condition: string;
       conditionShort: string;
     }[],

@@ -77,6 +77,12 @@ RUO framing is a first-class trust element. Strings live in
   cart and the stored order hold exactly what the customer added. The gift
   rules, the cart gift lines and the savings bar were removed; do not bring
   them back.
+- **Klow Blend is an order line from checkout on** (owner request
+  2026-12-31, against the processor review above — the owner's decision). On
+  orders of $150 or more the checkout summary lists it as "Included" and the
+  server writes it onto the order as a no-charge line (`orderLine` on the
+  gift, `lib/orders/price.ts`), so the receipt, the WooCommerce order and its
+  emails, and ShipStation show it. It is still never a cart line.
 - **No "FREE" promotional wording.** "Free shipping" is allowed.
 - **Sale hero — "included", advertisement only** (owner request 2026-12-10).
   The homepage sale hero and research bar say a Bacteriostatic Water is

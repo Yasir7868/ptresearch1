@@ -14,7 +14,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useCart } from "@/lib/cart";
-import { checkoutPage } from "@/content/site-copy";
+import { checkoutPage, redesignHome } from "@/content/site-copy";
+import { includedOrderLines } from "@/lib/orders/included";
 import { VerifiedMark } from "@/components/plate/VerifiedMark";
 import { formatMinor } from "@/components/checkout/money";
 import { TotalsLedger } from "@/components/checkout/TotalsLedger";
@@ -32,6 +33,10 @@ export function OrderSummary({
 } = {}) {
   const { items, totals } = useCart();
   const mu = totals.currencyMinorUnit;
+  // Included bottles this order qualifies for. Listed here, at checkout, and
+  // written onto the order by the server — never a cart line.
+  const included =
+    items.length > 0 ? includedOrderLines(totals.itemsSubtotal - totals.discount) : [];
 
   return (
     <aside
@@ -71,6 +76,22 @@ export function OrderSummary({
               </div>
               <span className="data-num text-sm text-ink">
                 {formatMinor(item.price * item.qty, mu)}
+              </span>
+            </li>
+          ))}
+          {included.map((gift) => (
+            <li
+              key={`included-${gift.productId}`}
+              className="flex items-start justify-between gap-4 py-3.5"
+            >
+              <div className="min-w-0">
+                <p className="font-display truncate text-[15px] leading-tight font-semibold tracking-[-0.01em] text-ink">
+                  {gift.name}
+                </p>
+                <p className="data-num mt-1 text-[11px] text-ink-muted">1 ×</p>
+              </div>
+              <span className="micro-label text-green">
+                {redesignHome.heroPromo.included}
               </span>
             </li>
           ))}
