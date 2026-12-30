@@ -32,8 +32,10 @@ import "server-only";
 import { isWooConfigured, woo, WooError } from "@/lib/admin/woo/client";
 import { invalidateOrders } from "@/lib/admin/woo/orders";
 import { toMajorString, LUQRA_SESSION_PREFIX } from "@/lib/luqra/client";
-import { packWithNote } from "./included";
+import { getCatalog } from "@/lib/woo/catalog";
+import { includedOrderLines, packWithNote } from "./included";
 import {
+  addIncludedOrderItem,
   getOrderById,
   listOrdersInWoo,
   listPaidOrdersMissingWoo,
@@ -47,12 +49,14 @@ const SIZE_META = "Size";
 
 interface WooOrderStub {
   id: number;
+  status?: string;
   meta_data?: { key: string; value: unknown }[];
   line_items?: {
     id: number;
     product_id: number;
     variation_id: number;
     quantity: number;
+    total?: string;
     meta_data?: { key: string; value: unknown }[];
   }[];
 }
@@ -310,6 +314,85 @@ export function repairWooLineSizesOnce(): Promise<number> {
   if (sizeRepairStarted) return Promise.resolve(0);
   sizeRepairStarted = true;
   return repairWooLineSizes();
+}
+
+/**
+ * Add the included no-charge line (the Klow Blend on orders of $150+) to
+ * orders paid before the site wrote that line itself (2026-12-31), where the
+ * WooCommerce order is still "processing" — not yet shipped, so the packer
+ * and ShipStation still need it. Shipped, cancelled and refunded orders are
+ * left alone. Idempotent: an order that already has the line, here or in
+ * WooCommerce, is not given another. Adds a line item only — no status
+ * change, no customer email, no change to the total.
+ */
+export async function addIncludedLinesToProcessingOrders(limit = 200): Promise<number> {
+  if (!isWooConfigured()) return 0;
+  let added = 0;
+  const catalog = await getCatalog();
+  const byId = new Map(catalog.map((p) => [p.productId, p]));
+
+  for (const order of listOrdersInWoo(limit)) {
+    if (!order.wooOrderId || order.paymentStatus !== "paid") continue;
+    const missing = includedOrderLines(order.subtotalMinor - order.discountMinor).filter(
+      (g) => !order.items.some((i) => i.productId === g.productId && i.unitPriceMinor === 0)
+    );
+    if (missing.length === 0) continue;
+
+    try {
+      const remote = await woo<WooOrderStub>(`/orders/${order.wooOrderId}`);
+      if (remote.status !== "processing") continue;
+
+      for (const gift of missing) {
+        const product = byId.get(gift.productId);
+        if (!product || product.kind === "variable") continue;
+        const inWoo = (remote.line_items ?? []).some(
+          (l) => l.product_id === gift.productId && Number(l.total ?? 0) === 0
+        );
+        if (!inWoo) {
+          await woo(`/orders/${order.wooOrderId}`, {
+            method: "PUT",
+            body: {
+              line_items: [
+                { product_id: gift.productId, quantity: 1, subtotal: "0.00", total: "0.00" },
+              ],
+            },
+            timeoutMs: 45_000,
+          });
+        }
+        const dose = product.size ?? "";
+        addIncludedOrderItem(order.id, {
+          lineKey: `${product.sku}__${dose}__included`,
+          sku: product.sku,
+          name: product.displayName,
+          dose,
+          productId: product.productId,
+        });
+        added += 1;
+        console.log(
+          `[orders] added included ${gift.name} to ${order.orderNumber} (WooCommerce #${order.wooOrderId})`
+        );
+      }
+    } catch (error) {
+      console.error(
+        `[orders] could not add the included line to WooCommerce order #${order.wooOrderId}: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`
+      );
+      break;
+    }
+  }
+
+  if (added > 0) invalidateOrders();
+  return added;
+}
+
+let includedBackfillStarted = false;
+
+/** Run the included-line backfill once per server process. */
+export function addIncludedLinesOnce(): Promise<number> {
+  if (includedBackfillStarted) return Promise.resolve(0);
+  includedBackfillStarted = true;
+  return addIncludedLinesToProcessingOrders();
 }
 
 /**

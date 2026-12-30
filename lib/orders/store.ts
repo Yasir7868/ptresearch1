@@ -406,6 +406,34 @@ export function setWooOrderId(orderId: string, wooOrderId: number): void {
     .run(wooOrderId, Date.now(), orderId);
 }
 
+/**
+ * Add a no-charge included line to an order that was stored before the site
+ * wrote such lines itself (lib/orders/woo-sync.ts, addIncludedLinesToProcessingOrders).
+ * Totals are untouched: the line costs nothing.
+ */
+export function addIncludedOrderItem(
+  orderId: string,
+  line: { lineKey: string; sku: string; name: string; dose: string; productId: number; variationId?: number | undefined }
+): void {
+  db()
+    .prepare(
+      `INSERT INTO order_items (
+         order_id, line_key, sku, name, dose, product_id, variation_id,
+         unit_price_minor, quantity, line_total_minor, meta,
+         excluded_from_coupons
+       ) VALUES (?,?,?,?,?,?,?,0,1,0,NULL,1)`
+    )
+    .run(
+      orderId,
+      line.lineKey,
+      line.sku,
+      line.name,
+      line.dose || null,
+      line.productId,
+      line.variationId ?? null
+    );
+}
+
 /** Paid orders WooCommerce does not have yet, oldest first (lib/orders/woo-sync.ts). */
 export function listPaidOrdersMissingWoo(
   limit = 10,

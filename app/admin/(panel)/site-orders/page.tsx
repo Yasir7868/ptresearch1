@@ -12,7 +12,7 @@
 
 import type { Metadata } from "next";
 import { after } from "next/server";
-import { repairWooLineSizesOnce } from "@/lib/orders/woo-sync";
+import { addIncludedLinesOnce, repairWooLineSizesOnce } from "@/lib/orders/woo-sync";
 import Link from "next/link";
 import { requirePermission } from "@/lib/admin/auth";
 import {
@@ -69,7 +69,10 @@ export default async function SiteOrdersPage({
 
   // Orders written to WooCommerce before sizes were sent get theirs added,
   // once per server start, after this page has been served.
-  after(() => repairWooLineSizesOnce());
+  after(async () => {
+    await repairWooLineSizesOnce();
+    await addIncludedLinesOnce();
+  });
 
   const waiting = countPaidOrdersMissingWoo();
   const wooConnected = isWooConfigured();
