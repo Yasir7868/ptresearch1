@@ -262,6 +262,11 @@ export function CartView() {
                       item_count: count,
                       subtotal_minor: totals.itemsSubtotal,
                       total_minor: totals.total,
+                      items: items.map((i) => ({
+                        sku: i.sku,
+                        qty: i.qty,
+                        price_cents: i.price,
+                      })),
                     })
                   }
                 >

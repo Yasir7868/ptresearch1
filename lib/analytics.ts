@@ -6,7 +6,9 @@
  *
  * Default adapter: logs to the console in development and forwards the
  * events Meta understands to the Meta Pixel when it is on the page
- * (lib/meta/browser.ts). Without META_PIXEL_ID that forwarding is a no-op.
+ * (lib/meta/browser.ts), and likewise to the TikTok Pixel
+ * (lib/tiktok/browser.ts). Without META_PIXEL_ID / TIKTOK_PIXEL_ID that
+ * forwarding is a no-op.
  * To connect PostHog, implement AnalyticsAdapter and call
  * setAnalyticsAdapter() once at app bootstrap.
  *
@@ -66,12 +68,13 @@ export interface AnalyticsAdapter {
 // ---------------------------------------------------------------------------
 
 import { forwardToMeta } from "@/lib/meta/browser";
+import { forwardToTikTok } from "@/lib/tiktok/browser";
 
 const isDev = process.env.NODE_ENV !== "production";
 
 /**
  * Default adapter: console.log in development; track() also forwards to the
- * Meta Pixel when it is loaded.
+ * Meta and TikTok pixels when they are loaded.
  */
 class ConsoleAnalyticsAdapter implements AnalyticsAdapter {
   track(event: string, props?: Record<string, unknown>): void {
@@ -79,6 +82,7 @@ class ConsoleAnalyticsAdapter implements AnalyticsAdapter {
       console.log("[analytics] track", event, props ?? {});
     }
     forwardToMeta(event, props);
+    forwardToTikTok(event, props);
   }
 
   identify(userId: string, traits?: Record<string, unknown>): void {

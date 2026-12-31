@@ -234,6 +234,35 @@ never tracked.
   browse the site and place an order with `LUQRA_TEST_MODE=true`. Remove the
   code afterwards or nothing is counted.
 
+## TikTok Pixel + Events API
+
+Off until `TIKTOK_PIXEL_ID` is set; server events also need
+`TIKTOK_ACCESS_TOKEN`. Storefront pages only. Same shape as the Meta
+integration above.
+
+| TikTok event | When | Browser pixel | Server (Events API) |
+|---|---|---|---|
+| `Pageview` | every page and route change | yes (TikTok's script watches route changes itself) | no |
+| `ViewContent` | product page opened | yes | yes, via `/api/tiktok/event` |
+| `AddToCart` | item added | yes | yes, via `/api/tiktok/event` |
+| `InitiateCheckout` | cart → checkout | yes | yes, via `/api/tiktok/event` |
+| `AddPaymentInfo` | checkout reaches the card step | yes | yes, via `/api/tiktok/event` |
+| `Purchase` | card approved | yes | yes, from the charge route (and the Luqra webhook if it settles the order) |
+
+- `components/analytics/TikTokPixel.tsx` loads the pixel;
+  `lib/tiktok/browser.ts` maps `track()` events;
+  `lib/tiktok/events-api.ts` sends server events. Both halves share one
+  `event_id` (`purchase-<order number>` for a purchase), so TikTok counts
+  each event once.
+- Sent about a person: email, phone, name, zip, customer id (SHA-256 hashed),
+  IP, user agent, TikTok's `_ttp` / `ttclid` ids. Sent about products: SKU,
+  quantity, price. Product names are never sent by our code, and the pixel's
+  page-metadata reading (`autoConfig`) is off. Automatic advanced matching is
+  an account setting in TikTok Events Manager, not in this code.
+- To test: set `TIKTOK_TEST_EVENT_CODE`, open Events Manager → Test events,
+  browse the site and place an order with `LUQRA_TEST_MODE=true`. Remove the
+  code afterwards.
+
 ## Order database
 
 Every order taken on this storefront is written to the admin SQLite database

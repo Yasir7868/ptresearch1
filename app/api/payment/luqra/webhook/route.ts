@@ -21,6 +21,7 @@
 
 import { after, NextResponse } from "next/server";
 import { sendPurchaseEvent } from "@/lib/meta/capi";
+import { sendTikTokPurchase } from "@/lib/tiktok/events-api";
 import { syncOrderToWoo } from "@/lib/orders/woo-sync";
 import { luqraWebhookSigningKey } from "@/lib/luqra/config";
 import { luqraSessionId, majorStringToMinor, verifyLuqraWebhook } from "@/lib/luqra/client";
@@ -126,9 +127,11 @@ export async function POST(request: Request) {
     markOrderPaid({ sessionId, amountMinor });
     after(async () => {
       // The charge route never recorded this sale, so it never told Meta
-      // either. No browser details here; the buyer's hashed details match it.
+      // or TikTok either. No browser details here; the buyer's hashed details match it.
       const paidOrder = getOrderByNumber(order.orderNumber);
-      if (paidOrder?.paymentStatus === "paid") await sendPurchaseEvent(paidOrder);
+      if (paidOrder?.paymentStatus === "paid") {
+        await Promise.all([sendPurchaseEvent(paidOrder), sendTikTokPurchase(paidOrder)]);
+      }
       await syncOrderToWoo(order.id);
     });
     console.warn(

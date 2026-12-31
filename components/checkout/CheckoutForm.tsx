@@ -287,6 +287,7 @@ export function CheckoutForm({
       order_number: armed.orderNumber,
       item_count: count,
       total_minor: totals.total,
+      items: items.map((i) => ({ sku: i.sku, qty: i.qty, price_cents: i.price })),
     });
     setPending(armed);
   };
@@ -418,6 +419,7 @@ export function CheckoutForm({
         method: paid.method,
         item_count: paid.items.reduce((n, i) => n + i.qty, 0),
         total_minor: paid.totals.total,
+        items: paid.items.map((i) => ({ sku: i.sku, qty: i.qty, price_cents: i.price })),
       });
 
       setPlacing(true);

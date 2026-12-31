@@ -49,6 +49,7 @@ import { LuqraUnknownOutcomeError, luqraSale, luqraSessionId } from "@/lib/luqra
 import { checkoutPayment } from "@/content/site-copy";
 import { syncOrderToWoo, syncUnsyncedOrders } from "@/lib/orders/woo-sync";
 import { metaContextFromRequest, sendPurchaseEvent } from "@/lib/meta/capi";
+import { sendTikTokPurchase, tiktokContextFromRequest } from "@/lib/tiktok/events-api";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -256,11 +257,17 @@ export async function POST(request: Request) {
     // stock. Any earlier order that did not make it goes with it.
     // Read now: the request is gone by the time after() runs.
     const metaContext = metaContextFromRequest(request);
+    const tiktokContext = tiktokContextFromRequest(request);
     after(async () => {
-      // Report the sale to Meta (a no-op unless the Conversions API is set
-      // up). Read back so the event carries what was actually paid.
+      // Report the sale to Meta and TikTok (each a no-op unless its server
+      // API is set up). Read back so the events carry what was actually paid.
       const paidOrder = getOrderById(order.id);
-      if (paidOrder?.paymentStatus === "paid") await sendPurchaseEvent(paidOrder, metaContext);
+      if (paidOrder?.paymentStatus === "paid") {
+        await Promise.all([
+          sendPurchaseEvent(paidOrder, metaContext),
+          sendTikTokPurchase(paidOrder, tiktokContext),
+        ]);
+      }
       await syncOrderToWoo(order.id);
       // Retry anything from the last day that did not make it across.
       await syncUnsyncedOrders({ maxAgeMs: 24 * 60 * 60 * 1000 });
